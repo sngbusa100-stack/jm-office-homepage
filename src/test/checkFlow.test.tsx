@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRouter } from '../app/AppRouter';
@@ -59,6 +59,48 @@ describe('진단 흐름', () => {
     expect(screen.getByRole('heading', { name: /지금 바로 확인이 필요합니다/ })).toBeInTheDocument();
     expect(screen.getAllByText(/110/).length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: /상담 안내 보기/ })).toHaveAttribute('href', '/consult?topic=dui');
+  });
+
+  it('다음 질문으로 이동한 뒤 새로 열어도 같은 탭에서 이어서 답한다', async () => {
+    const user = userEvent.setup();
+    const first = renderAt('/check/land');
+    await user.click(screen.getByRole('radio', { name: /땅을 사거나/ }));
+    await user.click(screen.getByRole('button', { name: '다음' }));
+    expect(screen.getAllByRole<HTMLInputElement>('radio')[0].name).toBe('land-use');
+    first.unmount();
+
+    renderAt('/check/land');
+    expect(screen.getAllByRole<HTMLInputElement>('radio')[0].name).toBe('land-use');
+    await user.click(screen.getByRole('button', { name: '이전' }));
+    expect(screen.getByRole('radio', { name: /땅을 사거나/ })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: '처음부터 다시 답하기' }));
+    expect(screen.getByRole('radio', { name: /땅을 사거나/ })).not.toBeChecked();
+    expect(sessionStorage.getItem('check:land')).toBeNull();
+  });
+
+  it('결과에서 질문을 바로 수정하고 새 분기 답만 결과에 사용한다', async () => {
+    const user = userEvent.setup();
+    renderAt('/check/land');
+    await user.click(screen.getByRole('radio', { name: /다른 일이거나/ }));
+    await user.click(screen.getByRole('button', { name: '다음' }));
+    await user.click(screen.getByRole('radio', { name: '받은 기한은 없어요' }));
+    await user.click(screen.getByRole('button', { name: '결과 보기' }));
+
+    sessionStorage.setItem('consult:diagnosis', JSON.stringify({ domain: 'land' }));
+    await user.click(screen.getByRole('link', { name: /답변 수정.*먼저 준비하려는 일/ }));
+    expect(screen.getByRole('radio', { name: /다른 일이거나/ })).toBeChecked();
+    await waitFor(() => expect(screen.getByText(checks.land.questions[0].text)).toHaveFocus());
+    await user.click(screen.getByRole('radio', { name: /내용증명을 보내려/ }));
+    expect(sessionStorage.getItem('consult:diagnosis')).toBeNull();
+    await user.click(screen.getByRole('button', { name: '남은 질문 답하기' }));
+    const choices = screen.getAllByRole<HTMLInputElement>('radio');
+    expect(choices[0].name).toBe('land-notice');
+    await user.click(choices[0]);
+    await user.click(screen.getByRole('button', { name: '결과 보기' }));
+
+    expect(screen.getByRole('heading', { name: /진단 결과/ })).toBeInTheDocument();
+    expect(screen.getByText(/내 답변: 받은 기한은 없어요/)).toBeInTheDocument();
+    expect(screen.queryByText(/내 답변: 다른 일이거나/)).toBeNull();
   });
 
   it('답변 없이 결과 주소로 직행하면 진단 시작을 안내한다', () => {

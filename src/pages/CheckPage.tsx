@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { checkPath } from '../domain/diagnosis';
-import { diagnosisForm } from '../../api/_diagnosis-routing.mjs';
 import type { CheckDefinition } from '../types/content';
 import { findCheck } from '../data/checks';
-import { safeSessionSet } from '../lib/browserStorage';
+import { clearCheckProgress, clearLinkedCheck, readCheckProgress, saveCheckProgress } from '../lib/checkProgress';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { NotFoundPage } from './NotFoundPage';
 import { trackFunnelEvent } from '../lib/funnel';
@@ -17,47 +16,91 @@ export function CheckPage() {
 
 function Questionnaire({ definition }: { definition: CheckDefinition }) {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const editing = searchParams.has('question');
+  const [saved] = useState(() => readCheckProgress(definition));
   const legend = useRef<HTMLLegendElement>(null);
-  const previousIndex = useRef(0);
-  const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [progress, setProgress] = useState(() => {
+    const { questions, answers } = checkPath(definition, saved?.answers ?? {});
+    const questionId = searchParams.get('question') ?? saved?.questionId;
+    const current = questions.find((question) => question.id === questionId) ?? questions[0];
+    return { answers, questionId: current.id, completed: saved?.completed ?? false };
+  });
+  const path = checkPath(definition, progress.answers);
+  const index = path.questions.findIndex((question) => question.id === progress.questionId);
+  const question = path.questions[index];
+  const previousIndex = useRef(index);
 
   useEffect(() => {
-    if (previousIndex.current !== index) {
-      legend.current?.focus();
-      previousIndex.current = index;
-    }
-  }, [index]);
+    if (!editing && previousIndex.current === index) return;
+    previousIndex.current = index;
+    // 질문을 바로 열면 공통 화면의 본문 초점 이동이 끝난 뒤 제목으로 옮긴다.
+    const frame = window.requestAnimationFrame(() => legend.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [editing, index]);
 
+  const eventPath = `/check/${definition.domain}`;
   useEffect(() => {
+    if (saved) return;
     void trackFunnelEvent({
       event: 'diagnosis_start',
       domain: definition.domain,
-      path: `/check/${definition.domain}`,
+      path: eventPath,
     });
-  }, [definition]);
+  }, [definition.domain, eventPath, saved]);
 
-  const path = checkPath(definition, answers);
-  const question = path.questions[index];
+  const { answers } = path;
   const total = path.questions.length;
   const pendingBranch = definition.questions.some((item) => item.showWhen && Object.keys(item.showWhen)
     .some((id) => !answers[id] && path.questions.some((visible) => visible.id === id)));
   const selected = answers[question.id];
   const isLast = index === total - 1;
 
+  const unanswered = path.questions.find((item) => !answers[item.id]);
+  const nextLabel = editing || isLast
+    ? unanswered && unanswered.id !== question.id ? '남은 질문 답하기' : '결과 보기'
+    : '다음';
+
+  function update(next: typeof progress) {
+    setProgress(next);
+    saveCheckProgress(definition, next);
+  }
+
+  function goTo(questionId: string) {
+    update({ ...progress, questionId });
+    if (editing) setSearchParams({ question: questionId }, { replace: true });
+  }
+
+  function select(optionId: string) {
+    const next = checkPath(definition, { ...answers, [question.id]: optionId });
+    clearLinkedCheck(definition);
+    update({ ...progress, answers: next.answers });
+  }
+
+  function restart() {
+    clearCheckProgress(definition);
+    clearLinkedCheck(definition);
+    setProgress({ answers: {}, questionId: definition.questions[0].id, completed: false });
+    if (editing) setSearchParams({}, { replace: true });
+    legend.current?.focus();
+    void trackFunnelEvent({ event: 'diagnosis_start', domain: definition.domain, path: eventPath });
+  }
+
   function goNext() {
     if (!selected) return;
-    if (isLast) {
-      safeSessionSet(`check:${definition.domain}`, JSON.stringify({ form: diagnosisForm(definition), answers: path.answers }));
-      void trackFunnelEvent({
-        event: 'diagnosis_complete',
-        domain: definition.domain,
-        path: `/check/${definition.domain}`,
-      });
-      navigate(`/check/${definition.domain}/result`);
-    } else {
-      setIndex((i) => i + 1);
+    if (!editing && !isLast) {
+      goTo(path.questions[index + 1].id);
+      return;
     }
+    if (unanswered) {
+      goTo(unanswered.id);
+      return;
+    }
+    saveCheckProgress(definition, { answers, completed: true });
+    if (!progress.completed) {
+      void trackFunnelEvent({ event: 'diagnosis_complete', domain: definition.domain, path: eventPath });
+    }
+    navigate(`${eventPath}/result`);
   }
 
   return (
@@ -86,7 +129,7 @@ function Questionnaire({ definition }: { definition: CheckDefinition }) {
               name={question.id}
               value={option.id}
               checked={selected === option.id}
-              onChange={() => setAnswers((prev) => checkPath(definition, { ...prev, [question.id]: option.id }).answers)}
+              onChange={() => select(option.id)}
             />
             <span>{option.label}</span>
           </label>
@@ -94,12 +137,15 @@ function Questionnaire({ definition }: { definition: CheckDefinition }) {
       </fieldset>
 
       <div className="button-row">
-        <button className="button button--ghost" disabled={index === 0} onClick={() => setIndex((i) => i - 1)}>
+        <button className="button button--ghost" disabled={index === 0} onClick={() => goTo(path.questions[index - 1].id)}>
           이전
         </button>
         <button className="button button--primary" disabled={!selected} onClick={goNext}>
-          {isLast ? '결과 보기' : '다음'}
+          {nextLabel}
         </button>
+        {Object.keys(answers).length > 0 && (
+          <button className="button button--ghost" type="button" onClick={restart}>처음부터 다시 답하기</button>
+        )}
       </div>
     </div>
   );

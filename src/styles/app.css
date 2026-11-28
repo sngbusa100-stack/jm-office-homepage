@@ -507,6 +507,7 @@ th { background: var(--surface-muted); font-weight: 700; }
 .result-group h2 { margin-bottom: 12px; }
 .result-group .card + .card { margin-top: 10px; }
 .result-note { margin-top: 8px; }
+.card .result-edit { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; }
 
 .center-actions {
   display: flex;

@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { findCheck } from '../data/checks';
 import { diagnosisForm, diagnosisTopicSlug } from '../../api/_diagnosis-routing.mjs';
 import { classifyAnswers, summarize, checkPath, LEVEL_LABEL, LEVEL_ORDER } from '../domain/diagnosis';
-import { safeSessionGet, safeSessionSet } from '../lib/browserStorage';
+import { safeSessionSet } from '../lib/browserStorage';
+import { readCheckProgress } from '../lib/checkProgress';
 import { NotFoundPage } from './NotFoundPage';
 
 export function CheckResultPage() {
@@ -11,29 +12,20 @@ export function CheckResultPage() {
   const definition = findCheck(domain);
   if (!definition) return <NotFoundPage />;
 
-  const raw = safeSessionGet(`check:${definition.domain}`);
-  const form = diagnosisForm(definition);
-  let answers: Record<string, string> | null = null;
-  if (raw) {
-    try {
-      // 문항을 고치기 전에 남긴 답(판 표시가 없거나 다름)은 뜻이 다를 수 있어 다시 진단받게 한다.
-      const saved = JSON.parse(raw) as { form?: unknown; answers?: Record<string, string> };
-      answers = saved?.form === form ? saved.answers ?? null : null;
-    } catch {
-      answers = null;
-    }
-  }
-  const path = answers && typeof answers === 'object' && !Array.isArray(answers) ? checkPath(definition, answers) : null;
+  const progress = readCheckProgress(definition);
+  const path = progress ? checkPath(definition, progress.answers) : null;
   if (!path || !Object.keys(path.answers).length || path.questions.some((q) => !path.answers[q.id])) {
+    const canResume = path && Object.keys(path.answers).length > 0;
     return (
       <div className="page-shell section narrow-page">
         <h1>진단 결과</h1>
-        <p>현재 질문에 맞는 답변이 모두 저장되어 있지 않습니다. 진단을 먼저 진행해 주세요.</p>
-        <Link className="button button--primary" to={`/check/${definition.domain}`}>진단 시작 →</Link>
+        <p>{canResume ? '아직 답하지 않은 질문이 있어요. 이어서 답해 주세요.' : '진단을 먼저 진행해 주세요.'}</p>
+        <Link className="button button--primary" to={`/check/${definition.domain}`}>{canResume ? '이어서 답하기' : '진단 시작'} →</Link>
       </div>
     );
   }
-  answers = path.answers;
+  const { answers } = path;
+  const form = diagnosisForm(definition);
   const result = classifyAnswers(definition, answers);
   const summary = summarize(definition, result);
   const grouped = LEVEL_ORDER.map((level) => ({
@@ -77,6 +69,10 @@ export function CheckResultPage() {
               <p className="answer">내 답변: {item.answerLabel}</p>
               <p className="result-note">{item.note}</p>
               {item.lawRef && <p className="law-ref">근거: {item.lawRef}</p>}
+              <Link className="text-link result-edit" to={`/check/${definition.domain}?question=${item.questionId}`}
+                aria-label={`답변 수정 — ${item.questionText}`}>
+                답변 수정
+              </Link>
             </article>
           ))}
         </section>
@@ -91,7 +87,6 @@ export function CheckResultPage() {
         <Link className="button button--accent" to={`/consult?topic=${diagnosisTopicSlug(definition.domain, answers)}`} onClick={saveDiagnosisForConsult}>
           상담 안내 보기 →
         </Link>
-        <Link className="button button--ghost" to={`/check/${definition.domain}`}>다시 진단하기</Link>
       </div>
     </div>
   );
