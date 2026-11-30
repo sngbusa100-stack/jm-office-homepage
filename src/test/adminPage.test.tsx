@@ -147,7 +147,7 @@ function renderPage() {
 async function login(fetchMock = stubAdminFetch()) {
   const user = userEvent.setup();
   renderPage();
-  await user.type(screen.getByLabelText(/관리자 비밀번호/), 'test password!');
+  await user.type(screen.getByLabelText(/관리자 비밀번호/), '123456');
   await user.click(screen.getByRole('button', { name: '로그인' }));
   await screen.findByText(/접수 통계/);
   return { user, fetchMock };
@@ -268,7 +268,7 @@ describe('접수 관리 페이지', () => {
 
     const [, loginOptions] = fetchMock.mock.calls[0];
     expect(loginOptions.method).toBe('POST');
-    expect(JSON.parse(String(loginOptions.body))).toEqual({ password: 'test password!' });
+    expect(JSON.parse(String(loginOptions.body))).toEqual({ password: '123456' });
     expect(sessionStorage.getItem('admin:token')).toBe('test-token');
     const [url, options] = fetchMock.mock.calls[1];
     expect(url).toBe('https://example.test/api/admin');
@@ -446,7 +446,7 @@ describe('접수 관리 페이지', () => {
     );
     const user = userEvent.setup();
     renderPage();
-    await user.type(screen.getByLabelText(/관리자 비밀번호/), 'wrong');
+    await user.type(screen.getByLabelText(/관리자 비밀번호/), '000000');
     await user.click(screen.getByRole('button', { name: '로그인' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('올바르지 않습니다');
@@ -557,7 +557,7 @@ describe('접수 관리 페이지', () => {
     const user = userEvent.setup();
     stubAdminFetch();
     renderPage();
-    await user.type(screen.getByLabelText(/관리자 비밀번호/), 'test password!');
+    await user.type(screen.getByLabelText(/관리자 비밀번호/), '123456');
     await user.click(screen.getByLabelText(/이 기기에서 로그인 유지/));
     await user.click(screen.getByRole('button', { name: '로그인' }));
     await screen.findByText(/접수 통계/);

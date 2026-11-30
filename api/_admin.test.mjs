@@ -658,6 +658,10 @@ describe('관리자 비밀번호 로그인', () => {
     })));
     expect((await login(password)).statusCode).toBe(503);
   });
+  it('여러 IP로 나눠 시도해도 전체 시도는 시간당 10회까지만 받는다', async () => {
+    for (let i = 0; i < 10; i++) await login('000000', { 'x-forwarded-for': `198.51.100.${i}` });
+    expect((await login(password, { 'x-forwarded-for': '198.51.100.99' })).statusCode).toBe(429);
+  });
   it('로그인 요청 제한과 제한기 장애 시 비밀번호를 검증하지 않는다', async () => {
     for (let i = 0; i < 10; i++) await login('틀린 비밀번호');
     expect((await login(password)).statusCode).toBe(429);

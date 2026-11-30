@@ -85,9 +85,9 @@ def main():
     root.attributes("-topmost", True)
     box = ttk.Frame(root, padding=20)
     box.pack(fill="both", expand=True)
-    ttk.Label(box, text="PC와 휴대폰에서 사용할 비밀번호를 정하세요.").pack(anchor="w")
+    ttk.Label(box, text="PC와 휴대폰에서 사용할 숫자 6자리 비밀번호를 정하세요.").pack(anchor="w")
     fields = []
-    for label in ("새 비밀번호 (12자 이상)", "비밀번호 다시 입력"):
+    for label in ("새 비밀번호 (숫자 6자리)", "비밀번호 다시 입력"):
         ttk.Label(box, text=label).pack(anchor="w", pady=(10, 2))
         field = ttk.Entry(box, show="●", width=44)
         field.pack(fill="x")
@@ -117,11 +117,11 @@ def main():
     def submit():
         if str(button["state"]) == "disabled" or str(fields[0]["state"]) == "disabled":
             return
-        value = fields[0].get()
-        if not 12 <= len(value) or len(value.encode("utf-8")) > 256 or not value.strip():
-            status.set("12자 이상, UTF-8 기준 256바이트 이내로 입력해 주세요.")
+        value = fields[0].get().strip()
+        if len(value) != 6 or not value.isascii() or not value.isdigit():
+            status.set("숫자 6자리로 입력해 주세요.")
             return
-        if value != fields[1].get():
+        if value != fields[1].get().strip():
             status.set("두 비밀번호가 다릅니다. 다시 확인해 주세요.")
             return
         for field in fields:

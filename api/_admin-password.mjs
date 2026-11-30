@@ -31,7 +31,9 @@ export async function loginWithPassword(req, res) {
   }
   try {
     // 비싼 비밀번호 파생 연산 전에 모든 로그인 시도를 센다. 제한기 장애 때는 잠시 닫는다.
-    const allowed = await checkRateLimit(cfg, rateLimitKey('adminpassword', clientIp(req)), { limit: 10, windowSec: 300 });
+    // 비밀번호가 숫자 6자리라서 IP별 제한과 함께 전체 시도도 시간당 10회로 묶는다(여러 IP로 나눠 맞히기 방지).
+    const allowed = await checkRateLimit(cfg, rateLimitKey('adminpassword', clientIp(req)), { limit: 10, windowSec: 300 })
+      && await checkRateLimit(cfg, rateLimitKey('adminpassword-all', 'office'), { limit: 10, windowSec: 3600 });
     if (!allowed) return res.status(429).json({ ok: false, error: 'rate_limited' });
     const password = req.body?.password;
     if (typeof password !== 'string' || !password.length || Buffer.byteLength(password, 'utf8') > 1024) {

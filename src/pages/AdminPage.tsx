@@ -493,12 +493,14 @@ export function AdminPage() {
         </header>
         <form className="card consult-form" onSubmit={handleLogin}>
           <label>
-            관리자 비밀번호
+            관리자 비밀번호(숫자 6자리)
             <input
               type="password"
               name="password"
+              inputMode="numeric"
+              maxLength={6}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => setPassword(e.target.value.replace(/\D/g, ''))}
               autoComplete="current-password"
               required
             />
