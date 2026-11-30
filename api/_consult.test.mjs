@@ -43,6 +43,12 @@ function createBackend() {
       values.set(key, value);
       return 'OK';
     }
+    if (name === 'EVAL') {
+      const [, , key, previous, next] = args;
+      if (values.get(key) !== previous) return 0;
+      values.set(key, next);
+      return 1;
+    }
     if (name === 'GET') return values.get(args[0]) ?? null;
     if (name === 'ZADD') {
       const added = index.has(args[2]) ? 0 : 1;
@@ -55,7 +61,7 @@ function createBackend() {
   const fetch = vi.fn(async (url, init = {}) => {
     if (String(url).startsWith('https://api.telegram.org/')) {
       telegramTexts.push(JSON.parse(init.body).text);
-      return { ok: state.telegramOk, json: async () => ({ ok: state.telegramOk }) };
+      return { ok: state.telegramOk, status: state.telegramOk ? 200 : 429, json: async () => ({ ok: state.telegramOk }) };
     }
     const command = JSON.parse(init.body);
     if (String(url).endsWith('/multi-exec')) {
@@ -122,6 +128,7 @@ describe('상담 API 핸들러', () => {
     expect(res.statusCode).toBe(200);
     expect(res.body.id).toMatch(/^JM-/);
     expect(backend.values.has(`inquiry:${res.body.id}`)).toBe(true);
+    expect(JSON.parse(backend.values.get(`inquiry:${res.body.id}`)).notification).toMatchObject({ status: 'sent', attempts: 1 });
     expect(backend.telegramTexts[0]).toContain(`접수번호: ${res.body.id}`);
     expect(backend.telegramTexts[0]).not.toContain('홍길동');
     expect(backend.telegramTexts[0]).not.toContain('010-1234-5678');
@@ -140,6 +147,7 @@ describe('상담 API 핸들러', () => {
     }));
     const res = await invoke();
     expect(signals[0]).toBeInstanceOf(AbortSignal);
+    expect(JSON.parse(backend.values.get(`inquiry:${res.body.id}`)).notification).toMatchObject({ status: 'uncertain', attempts: 1 });
     expect(res.statusCode).toBe(200);
     expect(backend.values.has(`inquiry:${res.body.id}`)).toBe(true);
   });
@@ -269,7 +277,22 @@ describe('상담 API 핸들러', () => {
     vi.stubGlobal('fetch', backend.fetch);
     const res = await invoke();
     expect(res.statusCode).toBe(200);
-    expect(backend.values.has(`inquiry:${res.body.id}`)).toBe(true);
+    expect(JSON.parse(backend.values.get(`inquiry:${res.body.id}`)).notification).toMatchObject({ status: 'failed', attempts: 1, error: 'telegram_http_429' });
+    expect((await invoke()).body.duplicate).toBe(true);
+    expect(backend.telegramTexts).toHaveLength(1);
+  });
+
+  it('Telegram이 즉시 다시 시도할 수 있는 429를 반환하면 같은 접수 기록에서 한 번만 더 발송한다', async () => {
+    const backend = createBackend();
+    const telegram = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 429, json: async () => ({ ok: false, error_code: 429, parameters: { retry_after: 0 } }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ok: true }) });
+    vi.stubGlobal('fetch', (url, init) => String(url).startsWith('https://api.telegram.org/')
+      ? telegram(url, init) : backend.fetch(url, init));
+    const res = await invoke();
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(backend.values.get(`inquiry:${res.body.id}`)).notification).toMatchObject({ status: 'sent', attempts: 2 });
+    expect(telegram).toHaveBeenCalledTimes(2);
   });
 
   it('저장소가 없으면 접수 완료를 표시하지 않고 장애만 알린다', async () => {

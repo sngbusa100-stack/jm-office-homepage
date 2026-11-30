@@ -1,10 +1,11 @@
 // 상담 준비 메모 — 행정사가 전화·회신 전에 한 화면에서 보는 내부용 정리(고객에게 보내지 않는다).
 // 접수 답(진단·기한·비자 질문)과 업무 상세 페이지 내용(서류·절차·법정 기한·공식 확인처)을 한데 모은다.
 // 홈페이지 /admin과 로컬 대기함(연동기 GET consultBrief)이 같은 메모를 쓴다.
-// 원칙: 새 판단을 만들지 않는다. 고객이 진단 결과 화면에서 본 안내와 사이트에 게시한 내용만 옮긴다.
+// 고객 진술과 확인할 절차를 구분한다. 여기에 확정 판단을 쓰지 않는다.
 // 기한 날짜를 계산하지 않는다. 화면 번들에도 들어가므로 서버 전용 모듈을 가져오지 않는다.
 
 import LABELS from './_reply-labels.mjs';
+import { contextFacts } from './_consult-context.mjs';
 import { TOPIC_ROUTES, isPreviousForm, planReply } from './_reply-draft.mjs';
 import { urgentReasons } from './_urgency.mjs';
 import { matchesAnswers } from './_diagnosis-routing.mjs';
@@ -83,7 +84,7 @@ export function buildConsultBrief(record) {
   const topic = typeof record.topic === 'string' ? record.topic : '';
   const plan = planReply(record);
   const generalAppeal = plan?.template.domain === 'appeal';
-  const info = plan?.template.serviceSlug ? LABELS.brief.specificServices[plan.template.serviceSlug]
+  const info = plan?.reuse ? undefined : plan?.template.serviceSlug ? LABELS.brief.specificServices[plan.template.serviceSlug]
     : generalAppeal ? undefined : LABELS.brief.topics[topic];
   const sections = [];
 
@@ -116,6 +117,13 @@ export function buildConsultBrief(record) {
   }
   sections.push({ title: '한눈에', lines: summary });
 
+  if (plan) {
+    const facts = contextFacts(plan.context);
+    if (plan.context.hasMessage) facts.push('고객이 작성한 내용은 접수 상세의 상담 내용에서 확인한다.');
+    if (plan.context.memoCount) facts.push(`저장한 후속 메모 ${plan.context.memoCount}건 — 진술과 자료가 섞여 있으면 원문과 증빙을 대조한다.`);
+    if (facts.length) sections.push({ title: '문의와 후속 메모에서 파악한 내용(증빙 전)', lines: facts });
+  }
+
   // 2. 고객이 진단 결과 화면에서 본 안내(급한 것부터)
   if (diagnosisItems.length > 0) {
     sections.push({
@@ -133,13 +141,15 @@ export function buildConsultBrief(record) {
     sections.push({ title: '고객이 이미 알려 준 것(증빙 전)', lines: plan.recap });
   }
 
-  // 3. 통화·회신 때 물어볼 것 — 회신 초안의 질문과 같다(이미 받은 답은 빠짐)
+  // 3. 내부에는 후속 질문을 모두 남긴다. 회신 초안에는 앞의 핵심 질문만 넣는다.
   if (plan && plan.asks.length > 0) {
     sections.push({
       title: '통화·회신 때 물어볼 것',
       lines: plan.asks.map((a, i) => `${i + 1}) ${a.text}${a.deadline ? ' — 기한' : ''}`),
     });
   }
+
+  if (plan) sections.push({ title: '답에 따라 확인할 일', lines: plan.nextSteps });
 
   // 4~7. 업무 상세 페이지에 게시한 내용
   if (info) {

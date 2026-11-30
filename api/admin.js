@@ -3,6 +3,8 @@
 
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { loginWithPassword, validAdminSession } from './_admin-password.mjs';
+import { AI_CONTEXT_LIMIT } from './_ai-consult-context.mjs';
+import { fallbackConsultDraft, generateAiConsultDraft } from './_ai-consult.mjs';
 import { applyCors } from './_cors.mjs';
 import {
   applyInquiryPatch,
@@ -17,6 +19,7 @@ import {
 } from './_store.mjs';
 import { createFunnelStore, emptyFunnelSummary } from './_funnel.mjs';
 import { urgentReasons } from './_urgency.mjs';
+import { notifyInquiry } from './_inquiry-notification.mjs';
 
 /** Bearer 토큰을 상수 시간 비교로 검증한다 (길이 차이 노출 방지 위해 해시 후 비교). */
 export function isAuthorized(authHeader, adminToken) {
@@ -36,7 +39,8 @@ function withUrgency(item) {
 export default async function handler(req, res) {
   if (applyCors(req, res, { methods: 'GET, POST, PATCH, DELETE, OPTIONS' })) return;
 
-  if (req.method === 'POST') {
+  const draftAction = req.method === 'POST' && req.body?.action === 'draft';
+  if (req.method === 'POST' && !draftAction) {
     return loginWithPassword(req, res);
   }
 
@@ -70,6 +74,39 @@ export default async function handler(req, res) {
   const store = createInquiryStore(cfg);
 
   try {
+    if (draftAction) {
+      res.setHeader('Cache-Control', 'no-store');
+      const { id, context } = req.body;
+      if (typeof id !== 'string' || !/^JM-\d{8}-[A-Z0-9]{4}$/.test(id)
+          || typeof context !== 'string' || !context.trim() || context.length > AI_CONTEXT_LIMIT) {
+        res.status(400).json({ ok: false, error: 'invalid_draft_request' });
+        return;
+      }
+      const record = await store.get(id);
+      if (!record) {
+        res.status(404).json({ ok: false, error: 'not_found' });
+        return;
+      }
+      if (record.purged || isRetentionExpired(record)) {
+        res.status(409).json({ ok: false, error: 'already_purged' });
+        return;
+      }
+      const token = (process.env.VERCEL === '1' && req.headers['x-vercel-oidc-token'])
+        || process.env.VERCEL_OIDC_TOKEN;
+      if (process.env.CONSULT_AI_ENABLED !== '1' || typeof token !== 'string' || !token) {
+        res.status(200).json(fallbackConsultDraft(record, 'not_configured'));
+        return;
+      }
+      // 사무소 전체 사용량 제한. 제한 상태를 확인할 수 없을 때도 비용이 드는 호출은 하지 않는다.
+      const allowed = await checkRateLimit(cfg, rateLimitKey('admin-consult-ai', 'office'), { limit: 20, windowSec: 3600 })
+        .catch(() => false);
+      const result = allowed
+        ? await generateAiConsultDraft(record, context, token)
+        : fallbackConsultDraft(record, 'rate_limited');
+      res.status(200).json(result);
+      return;
+    }
+
     if (req.method === 'GET') {
       const items = await store.list();
       // 보존기간 자동 파기 스윕: 완료 후 120일이 지난 레코드는 목록 조회 시점에 파기한다.
@@ -106,6 +143,19 @@ export default async function handler(req, res) {
       const id = typeof body.id === 'string' ? body.id : String(req.query?.id ?? '');
       if (!id) {
         res.status(400).json({ ok: false, error: 'id_required' });
+        return;
+      }
+      if (req.method === 'PATCH' && body.action === 'retry_notification') {
+        if (!/^JM-\d{8}-[A-Z2-9]{4}$/.test(id)) {
+          res.status(400).json({ ok: false, error: 'invalid_id' });
+          return;
+        }
+        const item = await notifyInquiry(store, id, { mode: 'manual' });
+        if (!item) {
+          res.status(409).json({ ok: false, error: 'notification_unavailable' });
+          return;
+        }
+        res.status(200).json({ ok: true, item: withUrgency(item) });
         return;
       }
       const record = await store.get(id);

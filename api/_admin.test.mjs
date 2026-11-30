@@ -97,6 +97,86 @@ describe('관리자 API 핸들러', () => {
     vi.unstubAllGlobals();
   });
 
+  it('AI 초안은 인증과 전송 승인된 문단을 요구하고 연결이 꺼져 있으면 외부 호출하지 않는다', async () => {
+    const id = 'JM-20261130-TST1';
+    const item = { id, status: 'new', topic: '기타', receivedAt: '2026-11-30T00:00:00.000Z' };
+    const { fetchMock } = stubRedis(new Map([['inquiry:' + id, JSON.stringify(item)]]));
+    vi.stubEnv('CONSULT_AI_ENABLED', '');
+    vi.stubEnv('VERCEL_OIDC_TOKEN', 'synthetic-token');
+    const request = { method: 'POST', headers: AUTH, body: { action: 'draft', id, context: '합성 문의' } };
+    const denied = mockRes();
+    await handler({ ...request, headers: {} }, denied);
+    expect(denied.statusCode).toBe(401);
+    const noContext = mockRes();
+    await handler({ ...request, body: { action: 'draft', id } }, noContext);
+    expect(noContext.statusCode).toBe(400);
+    const result = mockRes();
+    await handler(request, result);
+    expect(result.statusCode).toBe(200);
+    expect(result.headers['Cache-Control']).toBe('no-store');
+    expect(result.body).toMatchObject({ source: 'fallback', reason: 'not_configured' });
+    expect(fetchMock.mock.calls.every(([url]) => String(url).startsWith('https://redis.test'))).toBe(true);
+  });
+
+  it('파기된 접수와 사무소 한도 초과 요청은 모델에 전달하지 않는다', async () => {
+    const id = 'JM-20261130-TST1';
+    const purgedId = 'JM-20261130-TST2';
+    const item = { id, status: 'new', topic: '기타', receivedAt: '2026-11-30T00:00:00.000Z' };
+    const { fetchMock } = stubRedis(new Map([
+      ['inquiry:' + id, JSON.stringify(item)],
+      ['inquiry:' + purgedId, JSON.stringify({ ...item, id: purgedId, purged: true })],
+      ['ratelimit:admin-consult-ai:office', '20'],
+    ]));
+    vi.stubEnv('RATE_LIMIT_SECRET', '');
+    vi.stubEnv('CONSULT_AI_ENABLED', '1');
+    vi.stubEnv('VERCEL_OIDC_TOKEN', 'synthetic-token');
+    const request = { method: 'POST', headers: AUTH, body: { action: 'draft', id, context: '합성 문의' } };
+    const purged = mockRes();
+    await handler({ ...request, body: { ...request.body, id: purgedId } }, purged);
+    expect(purged.statusCode).toBe(409);
+    const limited = mockRes();
+    await handler(request, limited);
+    expect(limited.statusCode).toBe(200);
+    expect(limited.body).toMatchObject({ source: 'fallback', reason: 'rate_limited' });
+    expect(fetchMock.mock.calls.every(([url]) => String(url).startsWith('https://redis.test'))).toBe(true);
+  });
+
+  it('인증된 관리자의 동시 재발송은 한 번만 전송하고 파기 뒤에는 막는다', async () => {
+    const id = 'JM-20260719-ABCD';
+    const item = { id, status: 'new', receivedAt: '2026-07-19T00:00:00.000Z', name: '고객', phone: '010-0000-0000',
+      notification: { status: 'failed', attempts: 1, error: 'telegram_http_429' } };
+    const { data, fetchMock } = stubRedis(new Map([[`inquiry:${id}`, JSON.stringify(item)]]), [id]);
+    vi.stubEnv('TELEGRAM_BOT_TOKEN', 'test-token');
+    vi.stubEnv('TELEGRAM_CHAT_ID', 'test-chat');
+    const redis = fetchMock.getMockImplementation();
+    const sent = [];
+    fetchMock.mockImplementation((url, options) => {
+      if (!String(url).startsWith('https://api.telegram.org/')) return redis(url, options);
+      sent.push(JSON.parse(options.body).text);
+      return { ok: true, json: async () => ({ ok: true }) };
+    });
+    const request = { method: 'PATCH', headers: AUTH, body: { id, action: 'retry_notification' } };
+    const denied = mockRes();
+    await handler({ ...request, headers: {} }, denied);
+    expect(denied.statusCode).toBe(401);
+    expect(sent).toHaveLength(0);
+
+    const first = mockRes();
+    const second = mockRes();
+    await Promise.all([handler(request, first), handler(request, second)]);
+    expect([first.statusCode, second.statusCode].sort()).toEqual([200, 409]);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).not.toContain(item.phone);
+    expect(JSON.parse(data.get(`inquiry:${id}`)).notification).toMatchObject({ status: 'sent', attempts: 2 });
+    const purged = mockRes();
+    await handler({ ...request, method: 'DELETE' }, purged);
+    expect(purged.body.item).not.toHaveProperty('notification');
+    const afterPurge = mockRes();
+    await handler(request, afterPurge);
+    expect(afterPurge.statusCode).toBe(409);
+    expect(sent).toHaveLength(1);
+  });
+
   it('모든 응답에 no-store·Vary: Origin·nosniff를 붙이고 github.io 출처는 허용하지 않는다', async () => {
     stubRedis();
     const res = mockRes();

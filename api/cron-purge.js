@@ -4,6 +4,7 @@
 //    파기·집계·발송은 서로 감싸서 하나가 실패해도 나머지는 진행한다.
 // 인증: Vercel Cron이 CRON_SECRET 환경변수를 Authorization: Bearer로 자동 첨부한다.
 
+import { setTimeout as delay } from 'node:timers/promises';
 import {
   formatDailySummary,
   formatStorageFailureSummary,
@@ -16,6 +17,7 @@ import {
   redisConfig,
 } from './_store.mjs';
 import { sendTelegram } from './_telegram.mjs';
+import { canAutomaticallyNotify, notifyInquiry } from './_inquiry-notification.mjs';
 
 function summaryFields(error) {
   return error ? { summarySent: false, summaryError: error } : { summarySent: true };
@@ -78,6 +80,25 @@ export default async function handler(req, res) {
     connectorReadError = true; // 요약에 '조회 실패(저장소)'로 드러난다.
   }
 
+  // Hobby 일정에서 미발송 중 오래된 건부터 복구한다. 한 대화방에는 초당 1건으로 보낸다.
+  const due = current.filter((item) => canAutomaticallyNotify(item, { now: now.getTime(), retry: true }))
+    .sort((a, b) => (a.notification.attemptedAt ?? a.receivedAt).localeCompare(b.notification.attemptedAt ?? b.receivedAt));
+  let notificationAttempts = 0;
+  let notificationSent = 0;
+  let notificationErrors = 0;
+  for (const { id } of due.slice(0, 4)) {
+    // 최대 실행시간 중 운영 요약 발송 여유를 남긴다.
+    if (Date.now() - now.getTime() >= 35_000) break;
+    notificationAttempts += 1;
+    try {
+      const result = await notifyInquiry(store, id, { mode: 'retry' });
+      if (result?.notification.status === 'sent') notificationSent += 1;
+    } catch {
+      notificationErrors += 1;
+    }
+    await delay(1000);
+  }
+
   let summaryError;
   try {
     const text = formatDailySummary(summarizeInquiries(current, { now }), {
@@ -87,17 +108,19 @@ export default async function handler(req, res) {
       purge: { purged, failed },
       consultOpen,
     });
-    summaryError = await sendTelegram(text);
+    const retrySummary = notificationAttempts ? `\n접수 알림 복구 발송 ${notificationSent}건 / 시도 대상 ${notificationAttempts}건` : '';
+    summaryError = await sendTelegram(text + retrySummary);
   } catch {
     summaryError = 'summary_error';
   }
 
-  const ok = failed.length === 0 && !summaryError;
+  const ok = failed.length === 0 && notificationErrors === 0 && !summaryError;
   res.status(ok ? 200 : 502).json({
     ok,
     scanned: items.length,
     purged,
     failed,
+    ...(notificationAttempts ? { notificationSent, notificationErrors } : {}),
     ...summaryFields(summaryError),
   });
 }

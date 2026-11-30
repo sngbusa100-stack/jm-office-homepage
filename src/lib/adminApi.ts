@@ -69,9 +69,25 @@ export interface InquiryRecord {
   purged?: boolean;
   purgedAt?: string;
   memoCount?: number;
+  notification?: {
+    status: 'pending' | 'sending' | 'sent' | 'failed' | 'uncertain';
+    attempts: number;
+    attemptedAt?: string;
+    sentAt?: string;
+    retryAt?: string;
+    error?: string;
+  };
 }
 
 export type AdminResult<T> = { ok: true; value: T } | { ok: false; error: string };
+
+export interface AiConsultDraft {
+  source: 'ai' | 'fallback';
+  reason?: 'not_configured' | 'rate_limited' | 'provider_unavailable';
+  draft: string;
+  notes: string[];
+  brief: { title: string; lines: string[] }[];
+}
 
 /** 접수 엔드포인트(/api/consult)와 같은 서버의 관리 엔드포인트(/api/admin)를 쓴다. */
 export function adminEndpoint(): string | null {
@@ -107,9 +123,10 @@ export async function loginAdmin(password: string): Promise<AdminResult<string>>
 }
 
 async function callAdmin<T>(
-  method: 'GET' | 'PATCH' | 'DELETE',
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   token: string,
   body?: object,
+  signal?: AbortSignal,
 ): Promise<AdminResult<T>> {
   const endpoint = adminEndpoint();
   if (!endpoint) return { ok: false, error: 'no_endpoint' };
@@ -121,8 +138,11 @@ async function callAdmin<T>(
         Authorization: `Bearer ${token}`,
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
+      ...(method === 'POST' ? { cache: 'no-store', redirect: 'error' } : {}),
+      signal,
     });
     if (response.status === 401) return { ok: false, error: 'unauthorized' };
+    if (method === 'POST' && response.status === 404) return { ok: false, error: 'not_found' };
     if (response.status === 409) return { ok: false, error: 'conflict' };
     if (!response.ok) return { ok: false, error: 'server' };
     const data = await response.json();
@@ -130,6 +150,17 @@ async function callAdmin<T>(
   } catch {
     return { ok: false, error: 'network' };
   }
+}
+
+export async function requestAiConsultDraft(token: string, id: string, context: string, signal?: AbortSignal): Promise<AdminResult<AiConsultDraft>> {
+  const result = await callAdmin<AiConsultDraft & { ok: boolean }>('POST', token, { action: 'draft', id, context }, signal);
+  if (!result.ok) return result;
+  const value = result.value;
+  if (!value?.ok || (value.source !== 'ai' && value.source !== 'fallback')
+    || typeof value.draft !== 'string' || !value.draft || !Array.isArray(value.notes) || !Array.isArray(value.brief)) {
+    return { ok: false, error: 'server' };
+  }
+  return { ok: true, value };
 }
 
 export async function fetchInquiries(token: string): Promise<AdminResult<InquiryRecord[]>> {
@@ -195,6 +226,12 @@ export async function patchInquiry(
 
 export async function purgeInquiry(token: string, id: string): Promise<AdminResult<InquiryRecord>> {
   const result = await callAdmin<{ item: InquiryRecord }>('DELETE', token, { id });
+  if (!result.ok) return result;
+  return { ok: true, value: result.value.item };
+}
+
+export async function retryInquiryNotification(token: string, id: string): Promise<AdminResult<InquiryRecord>> {
+  const result = await callAdmin<{ item: InquiryRecord }>('PATCH', token, { id, action: 'retry_notification' });
   if (!result.ok) return result;
   return { ok: true, value: result.value.item };
 }

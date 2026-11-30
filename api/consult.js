@@ -11,7 +11,7 @@ import {
 } from './_store.mjs';
 import { applyCors } from './_cors.mjs';
 import { sendTelegram } from './_telegram.mjs';
-import { urgentReasons } from './_urgency.mjs';
+import { notifyInquiry } from './_inquiry-notification.mjs';
 
 export default async function handler(req, res) {
   const origin = req.headers.origin ?? '';
@@ -69,7 +69,8 @@ export default async function handler(req, res) {
         record = buildInquiryRecord(result.value, { origin }, { id: claim.existingId });
         const existing = await store.get(record.id);
         if (existing) {
-          if (await store.ensureIndexed(existing)) await notifyInquiry(existing);
+          await store.ensureIndexed(existing);
+          await tryNotifyInquiry(store, existing.id);
           res.status(200).json({ ok: true, id: record.id, duplicate: true });
           return;
         }
@@ -89,7 +90,7 @@ export default async function handler(req, res) {
   let stored = false;
   if (store) {
     try {
-      await store.save(record);
+      await store.save({ ...record, notification: { status: 'pending', attempts: 0 } });
       stored = true;
     } catch {
       // 응답 유실로 실제로는 저장됐을 수 있으므로 read-back으로 재확인한다
@@ -114,13 +115,17 @@ export default async function handler(req, res) {
     await reportStorageFailure(res, record.id);
     return;
   }
-  await notifyInquiry(record);
+  await tryNotifyInquiry(store, record.id);
   res.status(200).json({ ok: true, id: record.id });
 }
 
 // 알림 실패는 무시한다. 고객에게 보내는 응답은 대기함에 저장된 상태로 결정한다.
-function notifyInquiry(record) {
-  return sendTelegram(formatTelegramMessage(null, { inquiryId: record.id, urgentReasons: urgentReasons(record) }));
+async function tryNotifyInquiry(store, id) {
+  try {
+    await notifyInquiry(store, id);
+  } catch {
+    console.warn('[inquiry-notification] 저장된 접수의 알림 처리 상태를 확인하지 못했습니다.');
+  }
 }
 
 async function reportStorageFailure(res, inquiryId) {

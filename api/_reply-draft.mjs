@@ -5,6 +5,7 @@
 // 화면 번들에도 들어가므로 서버 전용 모듈(_validate 등)을 가져오지 않는다.
 
 import LABELS from './_reply-labels.mjs';
+import { consultationContext, reuseFollowThrough, reuseQuestions } from './_consult-context.mjs';
 import { isUrgent, urgentReasons } from './_urgency.mjs';
 
 /**
@@ -69,6 +70,7 @@ export const REPLY_TEMPLATES = [
       {
         ask: "처분 통지서를 받으신 정확한 날짜(아직 받지 않으셨다면 '아직'이라고 적어 주십시오)",
         deadline: true,
+        contextKey: 'noticeDate',
         recapOnly: [['dui-elapsed', '결정 통지서 수령', ELAPSED_WORDING]],
       },
       {
@@ -86,8 +88,8 @@ export const REPLY_TEMPLATES = [
           investigation: '조사 중이며 면허 처분 안내는 아직 없음',
         }]],
       },
-      { ask: '단속 일시와 장소' },
       { ask: '측정된 혈중알코올농도 수치(채혈 측정 여부 포함)', from: [['dui-bac', '혈중알코올농도 구간']] },
+      { ask: '단속 일시와 장소' },
       {
         ask: '최근 5년 안의 음주운전 이력',
         from: [['dui-history', '최근 5년 음주운전 이력', { none: '없음', once: '1회', multi: '2회 이상' }]],
@@ -118,16 +120,18 @@ export const REPLY_TEMPLATES = [
     topic: '영업정지 · 행정심판',
     domain: 'suspension',
     intro:
-      '영업정지 등 행정처분 관련으로 문의 주셨습니다. 행정심판은 처분을 안 날부터 90일 이내에 청구해야 하므로(행정심판법 제27조) 통지서 수령일부터 확인이 필요합니다.',
+      '영업정지 등 행정처분 관련으로 문의 주셨습니다. 받은 문서와 날짜를 먼저 확인하겠습니다.',
     items: [
       {
         ask: '처분 통지서(또는 사전통지서)를 받으신 날짜',
         deadline: true,
+        contextKey: 'noticeDate',
         recapOnly: [['susp-elapsed', '확정 처분 통지 수령', ELAPSED_WORDING]],
       },
       {
         ask: '사전통지서에 적힌 의견제출 기한',
         deadline: true,
+        contextKey: 'deadlineDate',
         when: (a) => ['prenotice', 'prior-notice'].includes(a['susp-stage']),
         recapOnly: [['susp-opinion-deadline', '의견제출 기한', {
           'four-plus': '4일 이상 남음',
@@ -138,6 +142,7 @@ export const REPLY_TEMPLATES = [
       {
         ask: '사전통지를 받으신 단계라면, 사전통지서에 적힌 의견제출 기한',
         deadline: true,
+        contextKey: 'deadlineDate',
         when: (a) => !a['susp-stage'],
       },
       {
@@ -178,10 +183,10 @@ export const REPLY_TEMPLATES = [
     domain: 'permit',
     intro: '인허가 관련으로 문의 주셨습니다.',
     items: [
-      { ask: '보완 요구서에 적힌 보완 기한', deadline: true, when: (a) => a['permit-stage'] === 'supplement' },
-      { ask: '반려 통지서를 받으신 날짜', deadline: true, when: (a) => a['permit-stage'] === 'rejectedwithdoc' },
-      { ask: '준비 중인 인허가 종류와 업종', from: [['permit-type', '인허가 종류']] },
-      { ask: '사업장 소재지(관할 시·군·구)' },
+      { ask: '보완 요구서에 적힌 보완 기한', deadline: true, contextKey: 'deadlineDate', when: (a) => a['permit-stage'] === 'supplement' },
+      { ask: '반려 통지서를 받으신 날짜', deadline: true, contextKey: 'noticeDate', when: (a) => a['permit-stage'] === 'rejectedwithdoc' },
+      { ask: '준비 중인 인허가 종류와 업종', contextKey: 'permitType', from: [['permit-type', '인허가 종류']] },
+      { ask: '사업장 소재지(관할 시·군·구)', contextKey: 'permitLocation' },
       // 인허가 진단 선택지는 고객 1인칭이라 되짚을 때 사무소 표현으로 바꾼다.
       {
         ask: '사업장 확보 여부(임대차 계약 등)',
@@ -196,6 +201,10 @@ export const REPLY_TEMPLATES = [
       },
       {
         ask: '시설과 교육·자격·직원 서류에 관해 받은 안내',
+        missingAsk: {
+          'permit-facility-advice': '시설을 손보라고 안내받으셨나요? 안내받으셨다면 어떤 작업이 남아 있나요?',
+          'permit-personnel-advice': '교육·자격증이나 직원 관련 서류를 준비하라는 안내를 받으셨나요?',
+        },
         from: [
           ['permit-facility-advice', '시설 관련 안내', {
             pending: '안내받은 작업이 남아 있음',
@@ -236,6 +245,7 @@ export const REPLY_TEMPLATES = [
       {
         ask: '비해당 결정 통지를 받으신 날짜',
         deadline: true,
+        contextKey: 'noticeDate',
         when: (a) => a['vet-stage'] === 'rejected',
         recapOnly: [['vet-elapsed', '비해당 결정 통지 수령', ELAPSED_WORDING]],
       },
@@ -349,6 +359,22 @@ export const SPECIFIC_TEMPLATES = {
   },
 };
 
+const NEXT_STEP_BY_DOMAIN = {
+  dui: '[ ] 면허 처분서를 받았으면 처분 내용과 수령 기록을 확인한다. 조사 중이면 단속·측정 자료와 다음 일정을 확인한다.',
+  suspension: '[ ] 사전통지이면 의견 제출 방법과 기한을 확인한다. 최종 처분이면 결정 이유와 수령 기록을 확인한다.',
+  permit: '[ ] 장소가 정해졌으면 실제 사업 내용과 시설·건축물 자료를 관할 기관 안내와 대조한다. 후보지 단계면 계약 전에 가능한 용도를 확인한다.',
+  veterans: '[ ] 처음 신청하면 복무와 초진 자료를 확인한다. 비해당 통지를 받았으면 결정 이유와 전에 제출한 자료를 대조한다.',
+  'land-development': '[ ] 후보지가 있으면 토지 자료와 하려는 일을 대조한다. 계약 또는 공사 전에 관할 기관에 가능 여부와 필요한 절차를 확인한다.',
+  land: '[ ] 보상 통지이면 조서와 실제 물건을 대조한다. 계약이나 내용증명 문의이면 서명·발송 여부와 상대방 답변 자료를 확인한다.',
+  procurement: '[ ] 참여할 공고가 있으면 공고문에서 품목, 요구하는 확인과 마감을 대조한다. 공고가 없으면 준비하려는 확인의 신청 요건을 확인한다.',
+  appeal: '[ ] 결정을 받았으면 통지서와 수령 기록을 확인한다. 신청 뒤 답이 없으면 접수증과 기관의 처리 상황을 확인한다.',
+};
+
+const NEXT_STEP_BY_TOPIC = {
+  '출입국 · 비자': '[ ] 안내문을 받았으면 요구 내용과 시한을 확인한다. 안내문이 없으면 체류자격·체류기간과 원하는 일을 공식 기준에 대조한다.',
+  '토지보상 · 내용증명 · 계약서': NEXT_STEP_BY_DOMAIN.land,
+};
+
 const URGENT_LINE = '기한이 지나면 진행할 수 있는 절차가 줄어들 수 있어, 날짜부터 먼저 여쭙습니다.';
 const SELF_REPORTED_DEADLINE_ASK = '처분서·통지서에 적힌 기한 날짜';
 const CLOSING =
@@ -381,7 +407,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SPECIAL_WORDING = { none: '마감일 없음', undecided: '아직 정하지 않음' };
 
 /** 진단 분야 템플릿 → 질문·되짚기 목록 */
-function planDiagnosis(template, record) {
+function planDiagnosis(template, record, context) {
   // 옛 판 문항으로 받은 답은 되짚지 않고 모두 다시 묻는다.
   const diag = record.diagnosis?.domain === template.domain && !isPreviousForm(record.diagnosis) ? record.diagnosis : null;
   const answers = diag?.answers && typeof diag.answers === 'object' ? diag.answers : {};
@@ -399,13 +425,16 @@ function planDiagnosis(template, record) {
     }
   };
   for (const item of template.items) {
+    let text = item.ask;
     if (item.when && !item.when(answers)) continue;
     if (item.recapOnly) recapOf(item.recapOnly);
     if (item.from) {
       recapOf(item.from);
-      if (item.from.every(([id]) => known(id))) continue;
+      const missing = item.from.filter(([id]) => !known(id));
+      if (!missing.length) continue;
+      if (missing.length === 1) text = item.missingAsk?.[missing[0][0]] ?? text;
     }
-    asks.push({ text: item.ask, deadline: Boolean(item.deadline) });
+    if (!context[item.contextKey]) asks.push({ text, deadline: Boolean(item.deadline) });
   }
   return { recap, asks, notes: [] };
 }
@@ -416,7 +445,7 @@ function visaLabel(key, value) {
 }
 
 /** 출입국 회신 순서: 기한 → 한국/해외 → 자격 → 원하는 도움 → 관계 → 기존 신청·안내 */
-function planVisa(record) {
+function planVisa(record, context) {
   const v = record.visaIntake && typeof record.visaIntake === 'object' ? record.visaIntake : {};
   // 선택지가 있는 항목은 라벨이 있는 값만 답으로 본다(옛 값이면 다시 묻는다).
   const has = (key) =>
@@ -435,10 +464,10 @@ function planVisa(record) {
     const deadline = ISO_DATE.test(v.deadlineDate ?? '') || v.deadlineDate === 'none';
     if (received) add('receivedDate', '안내문을 받은 날짜', v.receivedDate);
     if (deadline) add('deadlineDate', '문서에 적힌 마감일', SPECIAL_WORDING[v.deadlineDate] ?? v.deadlineDate);
-    const missing = [!deadline && '마감일', !received && '받은 날짜'].filter(Boolean);
+    const missing = [!deadline && !context.deadlineDate && '마감일', !received && !context.noticeDate && '받은 날짜'].filter(Boolean);
     if (missing.length > 0) asks.push({ text: `받으신 안내문에 적힌 ${missing.join('과 ')}`, deadline: true });
     asks.push({ text: '받으신 안내문에서 요구하는 내용(예: 보완 서류 목록, 출석 일시)', deadline: true });
-  } else if (!has('stage')) {
+  } else if (!has('stage') && !context.deadlineDate) {
     asks.push({
       text: '출입국에서 받은 안내문(보완 요구·불허·출국 안내 등)이 있다면 그 안내문에 적힌 마감일',
       deadline: true,
@@ -503,16 +532,28 @@ export function planReply(record) {
   const specific = SPECIFIC_TEMPLATES[variant];
   const template = specific?.topic === record.topic ? specific : REPLY_TEMPLATES.find((t) => t.topic === record.topic);
   if (!template) return null;
-  const plan = template.visa ? planVisa(record) : planDiagnosis(template, record);
+  const context = consultationContext(record);
+  const reuse = template.domain === 'permit' && context.reuse;
+  const plan = template.visa ? planVisa(record, context) : planDiagnosis(template, record, context);
+  if (reuse) plan.asks = [...plan.asks.filter((ask) => ask.deadline), ...reuseQuestions(context)];
   // 고객이 기한 '급함·모름'을 골랐는데 이 분야 질문에 기한 질문이 없으면 기한 날짜부터 묻는다.
-  if (urgentReasons(record).includes('selfReported') && !plan.asks.some((a) => a.deadline)) {
+  if (urgentReasons(record).includes('selfReported') && !context.deadlineDate && !plan.asks.some((a) => a.deadline)) {
     plan.asks.unshift({ text: SELF_REPORTED_DEADLINE_ASK, deadline: true });
   }
   const urgent = isUrgent(record) && plan.asks.some((a) => a.deadline);
   const asks = urgent
     ? [...plan.asks.filter((a) => a.deadline), ...plan.asks.filter((a) => !a.deadline)]
     : plan.asks;
-  return { template, recap: plan.recap, asks, notes: plan.notes, urgent };
+  const intro = reuse
+    ? `${context.acorn ? '도토리 전분을 만들고 남은 찌꺼기' : '가공하면서 나온 찌꺼기'}를 퇴비로 쓰는 데 필요한 절차를 문의하신 것으로 이해했습니다.`
+    : template.intro;
+  const nextSteps = reuse ? reuseFollowThrough(context) : [
+    NEXT_STEP_BY_DOMAIN[template.serviceSlug ?? template.domain] ?? NEXT_STEP_BY_TOPIC[template.topic],
+    '[ ] 기한이 적힌 문서가 있으면 원문에서 받은 날짜와 제출 기한을 확인한다. 문서가 없으면 접수·통지 경위부터 확인한다.',
+    '[ ] 답변과 자료가 다르면 어느 내용이 다른지 기록하고 담당 기관 또는 고객에게 확인한다.',
+    '[ ] 사실과 공식 근거를 확인한 뒤 다음 행동, 담당, 날짜를 적는다. 대행 범위와 비용은 확인 후 안내한다.',
+  ].filter(Boolean);
+  return { template, intro, recap: plan.recap, asks, notes: plan.notes, urgent, context, nextSteps, reuse };
 }
 
 /**
@@ -521,7 +562,7 @@ export function planReply(record) {
  */
 export function buildReplyDraft(record) {
   if (!record || record.purged || !record.name) return null;
-  return composeReplyDraft(record);
+  return composeReplyDraft(record, 3);
 }
 
 /**
@@ -532,10 +573,10 @@ export function buildDirectReplyDraft({ topic, name = '' } = {}) {
   return composeReplyDraft({ topic, name: typeof name === 'string' ? name.trim() : '' });
 }
 
-function composeReplyDraft(record) {
+function composeReplyDraft(record, maxQuestions = Infinity) {
   const plan = planReply(record);
   if (!plan) return null;
-  const { template, urgent, asks } = plan;
+  const { intro, urgent, asks } = plan;
   const { office } = LABELS;
 
   const greeting = record.name ? `${record.name} 님, 안녕하세요.` : '안녕하세요.';
@@ -545,14 +586,14 @@ function composeReplyDraft(record) {
     '',
   ];
   if (urgent) lines.push(URGENT_LINE, '');
-  lines.push(template.intro, '');
+  lines.push(intro, '');
   if (plan.recap.length > 0) {
     lines.push('접수 때 알려 주신 내용(서류로 확인하기 전입니다)은 다음과 같습니다.');
     lines.push(...plan.recap.map((r) => `- ${r}`), '');
   }
   if (asks.length > 0) {
     lines.push('정확한 안내를 위해 아래 내용을 알려 주십시오.');
-    lines.push(...asks.map((a, i) => `${i + 1}) ${a.text}`), '');
+    lines.push(...asks.slice(0, maxQuestions).map((a, i) => `${i + 1}) ${a.text}`), '');
     lines.push(CLOSING);
   } else {
     lines.push(CLOSING_NO_QUESTIONS);

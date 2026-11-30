@@ -25,6 +25,10 @@ function safely(build, item) {
   }
 }
 
+function connectorRecord({ notification, ...record }) {
+  return record;
+}
+
 export default async function handler(req, res) {
   if (!isAuthorized(req.headers.authorization, process.env.CONNECTOR_TOKEN)) {
     res.status(401).json({ ok: false, error: 'unauthorized' });
@@ -51,7 +55,7 @@ export default async function handler(req, res) {
       res.status(200).json({
         ok: true,
         items: items.map((item) => ({
-          ...item,
+          ...connectorRecord(item),
           replyDraft: safely(buildReplyDraft, item),
           urgentReasons: urgentReasons(item),
           consultBrief: safely(buildConsultBrief, item),
@@ -93,13 +97,13 @@ export default async function handler(req, res) {
           res.status(409).json({ ok: false, error: 'write_conflict' });
           return;
         }
-        res.status(200).json({ ok: true, item: result.value, already: Boolean(result.already) });
+        res.status(200).json({ ok: true, item: connectorRecord(result.value), already: Boolean(result.already) });
         return;
       }
 
       // DELETE — 이미 파기됐으면 멱등 성공
       if (record.purged) {
-        res.status(200).json({ ok: true, item: record, already: true });
+        res.status(200).json({ ok: true, item: connectorRecord(record), already: true });
         return;
       }
       const purged = purgeInquiryRecord(record);

@@ -52,6 +52,16 @@ function stubServices(records, { lastSeen = null, redisDown = false, telegramOk 
     if (name === 'GET' && args[0] === 'connector:lastSeenAt') {
       return { ok: true, json: async () => ({ result: lastSeen }) };
     }
+    if (name === 'GET') {
+      return { ok: true, json: async () => ({ result: JSON.stringify(records.get(args[0].replace('inquiry:', ''))) ?? null }) };
+    }
+    if (name === 'EVAL') {
+      const [, , key, previous, next] = args;
+      const id = key.replace('inquiry:', '');
+      const matches = JSON.stringify(records.get(id)) === previous;
+      if (matches) records.set(id, JSON.parse(next));
+      return { ok: true, json: async () => ({ result: matches ? 1 : 0 }) };
+    }
     throw new Error(`unsupported:${name}`);
   });
   vi.stubGlobal('fetch', fetch);
@@ -101,6 +111,34 @@ describe('보존기간 자동 파기 cron', () => {
 });
 
 describe('매일 아침 운영 요약', () => {
+  it('자동 재시도는 파기되지 않은 대기와 일시 실패만 복구한다', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-19T00:00:00.000Z'));
+    const records = sampleRecords();
+    const template = records.get('JM-FRESH');
+    template.notification = { status: 'failed', attempts: 1, attemptedAt: '2026-07-18T22:00:00.000Z', error: 'telegram_http_429' };
+    records.get('JM-OLD').notification = { status: 'pending', attempts: 0 };
+    for (const [suffix, notification] of Object.entries({
+      pending: { status: 'pending', attempts: 0 },
+      permanent: { ...template.notification, error: 'telegram_http_403' },
+      uncertain: { ...template.notification, status: 'uncertain' },
+      exhausted: { ...template.notification, attempts: 3 },
+      recent: { ...template.notification, attemptedAt: '2026-07-18T23:30:00.000Z' },
+    })) records.set(suffix, { ...template, id: suffix, notification });
+    const { sent } = stubServices(records);
+    const res = responseRecorder();
+    await handler(CRON_REQ, res);
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toMatchObject({ notificationSent: 2, notificationErrors: 0 });
+    expect(records.get('JM-OLD')).not.toHaveProperty('notification');
+    expect(records.get('JM-FRESH').notification.status).toBe('sent');
+    expect(records.get('pending').notification.status).toBe('sent');
+    expect(sent.map(({ body }) => body.text)).toEqual([
+      expect.stringContaining('접수번호: JM-FRESH'), expect.stringContaining('접수번호: pending'),
+      expect.stringContaining('접수 알림 복구 발송 2건 / 시도 대상 2건'),
+    ]);
+  });
+
   it('파기 뒤 같은 대화방으로 요약을 보내고 개인정보는 넣지 않는다', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-19T00:00:00.000Z')); // 7/19(일) 09:00 KST

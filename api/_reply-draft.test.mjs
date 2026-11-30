@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { findForbidden } from '../scripts/forbidden-phrases.mjs';
 import LABELS from './_reply-labels.mjs';
-import { REPLY_TEMPLATES, SPECIFIC_TEMPLATES, TOPIC_ROUTES, buildReplyDraft } from './_reply-draft.mjs';
+import { REPLY_TEMPLATES, SPECIFIC_TEMPLATES, TOPIC_ROUTES, buildReplyDraft, planReply } from './_reply-draft.mjs';
 import { TOPICS } from './_validate.mjs';
 
 function record(topic, overrides = {}) {
@@ -78,8 +78,8 @@ describe('회신 초안 공통', () => {
 });
 
 describe('이미 받은 답은 다시 묻지 않는다(GP-05)', () => {
-  it('진단 답변이 없으면 기본 질문을 모두 묻는다', () => {
-    const qs = questions(buildReplyDraft(record('음주운전 면허 구제')).text);
+  it('진단 답변이 없으면 상담 준비에 기본 질문을 모두 남긴다', () => {
+    const qs = planReply(record('음주운전 면허 구제')).asks.map((ask) => ask.text);
     expect(qs.some((q) => q.includes('혈중알코올농도'))).toBe(true);
     expect(qs.some((q) => q.includes('음주운전 이력'))).toBe(true);
   });
@@ -101,12 +101,14 @@ describe('이미 받은 답은 다시 묻지 않는다(GP-05)', () => {
   });
 
   it('여러 문항을 묶은 질문은 답한 부분을 되짚고, 하나라도 모르면 질문은 남긴다', () => {
-    const { text } = buildReplyDraft(record('인허가', {
+    const input = record('인허가', {
       diagnosis: { domain: 'permit', answers: { 'permit-facility-advice': 'pending', 'permit-personnel-advice': 'unknown' }, counts: {} },
-    }));
+    });
+    const { text } = buildReplyDraft(input);
     expect(text).toContain('- 시설 관련 안내: 안내받은 작업이 남아 있음');
     expect(text).not.toContain('- 교육·자격·직원 서류:');
-    expect(questions(text).some((q) => q.includes('시설과 교육·자격·직원 서류'))).toBe(true);
+    expect(planReply(input).asks.some((a) => a.text.includes('직원 관련 서류'))).toBe(true);
+    expect(planReply(input).asks.some((a) => a.text.includes('시설과 교육'))).toBe(false);
   });
 
   it('되짚는 말은 행정사가 고객에게 쓰는 표현으로 바꾼다', () => {
@@ -258,8 +260,8 @@ const FULL_VISA = {
 };
 
 describe('출입국·비자', () => {
-  it('접수 질문이 없으면 기한 → 한국/해외 → 자격 → 원하는 도움 → 관계 → 기존 신청 순서로 묻는다', () => {
-    const qs = questions(buildReplyDraft(record('출입국 · 비자')).text);
+  it('접수 질문이 없으면 내부 질문은 기한 → 한국/해외 → 자격 → 원하는 도움 → 관계 → 기존 신청 순서다', () => {
+    const qs = planReply(record('출입국 · 비자')).asks.map((ask) => ask.text);
     const order = ['마감일', '한국에 계신지', '체류자격', '원하시는 일', '누구의 일', '이미 신청'];
     const positions = order.map((word) => qs.findIndex((q) => q.includes(word)));
     expect(positions.every((p) => p >= 0), JSON.stringify(qs)).toBe(true);
@@ -387,9 +389,10 @@ describe('문항 판이 다른 옛 접수 기록(2026-11-27)', () => {
     const diagnosis = { domain: 'dui', answers: { 'dui-history': 'none' } };
     const current = buildReplyDraft(record('음주운전 면허 구제', { diagnosis })).text;
     expect(current).toContain('- 최근 5년 음주운전 이력: 없음');
-    const old = buildReplyDraft(record('음주운전 면허 구제', { diagnosis: { ...diagnosis, form: 'old-form' } })).text;
+    const oldInput = record('음주운전 면허 구제', { diagnosis: { ...diagnosis, form: 'old-form' } });
+    const old = buildReplyDraft(oldInput).text;
     expect(old).not.toContain('최근 5년 음주운전 이력:');
-    expect(questions(old).some((q) => q.includes('최근 5년 안의 음주운전 이력'))).toBe(true);
+    expect(planReply(oldInput).asks.some((a) => a.text.includes('최근 5년 안의 음주운전 이력'))).toBe(true);
   });
 
   it('지금 판 표시가 붙은 기록은 되짚는다', () => {

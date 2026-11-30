@@ -5,13 +5,16 @@ import {
   loginAdmin,
   patchInquiry,
   purgeInquiry,
+  requestAiConsultDraft,
+  retryInquiryNotification,
   summarizeInquiries,
 } from '../lib/adminApi';
-import type { FunnelSummary, InquiryRecord } from '../lib/adminApi';
+import type { AiConsultDraft, FunnelSummary, InquiryRecord } from '../lib/adminApi';
 import { markInternalBrowser } from '../lib/funnel';
 import { TOPIC_ROUTES, buildDirectReplyDraft, buildReplyDraft } from '../../api/_reply-draft.mjs';
 import { buildConsultBrief, consultBriefText, describeDiagnosis } from '../../api/_consult-brief.mjs';
 import type { ConsultBriefSection } from '../../api/_consult-brief.mjs';
+import { AI_CONTEXT_LIMIT, buildBasicConsultDraft, prepareAiConsultContext } from '../../api/_ai-consult-context.mjs';
 import { AdminFunnel } from '../components/AdminFunnel';
 import { FollowUpEditor } from '../components/FollowUpEditor';
 import { findCheck } from '../data/checks';
@@ -23,6 +26,12 @@ const TOKEN_KEY = 'admin:token';
 /** 접수 주소 끝의 #접수번호(텔레그램 알림 링크). 형식이 맞을 때만 쓴다. */
 const INQUIRY_HASH = /^#(JM-\d{8}-[A-Z0-9]{4})$/;
 const DIRECT_TOPICS = Object.keys(TOPIC_ROUTES);
+
+const AI_DRAFT_STATUS = {
+  not_configured: '이 환경의 AI 연결이 꺼져 있거나 인증 설정을 확인해야 합니다. 기본 초안을 열었습니다.',
+  rate_limited: 'AI 사용 한도에 도달했거나 한도를 확인할 수 없습니다. 기본 초안을 열었습니다.',
+  provider_unavailable: 'AI 초안을 받아 오지 못했습니다. 기본 초안을 열었습니다.',
+};
 
 function readSavedToken(): string | null {
   // 탭을 닫으면 지워지는 세션 저장이 기본이고, '이 기기에서 로그인 유지'를 고른 기기에만 오래 남긴다.
@@ -66,6 +75,105 @@ function ConsultBriefView({ sections, copyKey, copiedKey, onCopy }: {
       <button className="button" type="button" onClick={() => onCopy(copyKey, consultBriefText(sections))}>
         {copiedKey === copyKey ? '메모 복사됨' : '메모 복사'}
       </button>
+    </div>
+  );
+}
+
+function AiConsultDraftView({ item, token }: { item: InquiryRecord; token: string }) {
+  const [context, setContext] = useState<string | null>(null);
+  const [result, setResult] = useState<AiConsultDraft | null>(null);
+  const [message, setMessage] = useState('');
+  const [pending, setPending] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+
+  function openReview() {
+    const prepared = prepareAiConsultContext(item);
+    if (prepared) {
+      setContext(prepared);
+      setMessage('');
+      return;
+    }
+    setResult({ source: 'fallback', ...buildBasicConsultDraft(item) });
+    setMessage('AI가 읽을 문의 내용이 없어 기본 초안을 열었습니다.');
+  }
+
+  async function generate() {
+    if (!context?.trim() || request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setPending(true);
+    setCopied(null);
+    const reply = await requestAiConsultDraft(token, item.id, context.trim(), controller.signal);
+    if (controller.signal.aborted) return;
+    request.current = null;
+    setPending(false);
+    setContext(null);
+    if (!reply.ok && ['unauthorized', 'conflict', 'not_found'].includes(reply.error)) {
+      setResult(null);
+      setMessage('접수 상태나 로그인 정보를 다시 확인해 주세요.');
+      return;
+    }
+    const draft: AiConsultDraft = reply.ok ? reply.value : {
+      source: 'fallback', reason: 'provider_unavailable', ...buildBasicConsultDraft(item),
+    };
+    setResult(draft);
+    setMessage(draft.source === 'ai'
+      ? 'AI 상담 초안이 준비됐습니다. 담당자가 확인하고 고친 뒤 회신합니다.'
+      : AI_DRAFT_STATUS[draft.reason ?? 'provider_unavailable']);
+  }
+
+  async function copy(key: string, text: string) {
+    if (await copyText(text)) setCopied(key);
+  }
+
+  return (
+    <div className="admin-reply">
+      {context === null ? (
+        <button className="button" type="button" onClick={openReview}>AI 상담 초안 만들기</button>
+      ) : (
+        <>
+          <p className="note">
+            아래 내용이 외부 AI 서비스로 전달됩니다. 제3자 이름, 상세 주소, 업체명 등 개인을 알아볼 수 있는 정보와
+            비밀이 남아 있는지 확인하고 지운 뒤 진행하세요.
+          </p>
+          <label>
+            AI에 보낼 내용
+            <textarea rows={8} maxLength={AI_CONTEXT_LIMIT} value={context} disabled={pending}
+              onChange={(event) => setContext(event.target.value)} />
+          </label>
+          <button className="button" type="button" disabled={pending || !context.trim()} onClick={() => void generate()}>
+            {pending ? 'AI 초안 만드는 중…' : '확인하고 AI 초안 만들기'}
+          </button>
+          <button className="button" type="button" disabled={pending} onClick={() => setContext(null)}>
+            취소
+          </button>
+        </>
+      )}
+      {message && <p className="note" role="status">{message}</p>}
+      {result && (
+        <>
+          {result.notes.map((note, index) => <p className="note" key={index}>{note}</p>)}
+          {result.source === 'ai' && result.brief.length > 0 && (
+            <section aria-label="AI 상담 준비 메모">
+              <h3>AI 상담 준비 메모 (내부용)</h3>
+              <ConsultBriefView sections={result.brief} copyKey="brief" copiedKey={copied}
+                onCopy={(key, text) => void copy(key, text)} />
+            </section>
+          )}
+          <label>
+            {result.source === 'ai' ? 'AI 회신문 초안' : '기본 회신문 초안'}
+            <textarea rows={12} value={result.draft} onChange={(event) => {
+              setResult({ ...result, draft: event.target.value });
+              setCopied(null);
+            }} />
+          </label>
+          <button className="button" type="button" onClick={() => void copy('reply', result.draft)}>
+            {copied === 'reply' ? '회신문 복사됨' : '회신문 복사'}
+          </button>
+        </>
+      )}
     </div>
   );
 }
@@ -127,6 +235,14 @@ function formatDateTime(iso: string): string {
   }
 }
 
+const NOTIFICATION_LABEL = {
+  pending: '발송 대기',
+  sending: '발송 결과 확인 중',
+  sent: '텔레그램 접수 확인',
+  failed: '발송 실패',
+  uncertain: '발송 여부 확인 필요',
+} as const;
+
 export function AdminPage() {
   const koreaDate = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
   const [today, setToday] = useState(koreaDate);
@@ -155,6 +271,7 @@ export function AdminPage() {
   const [memoDrafts, setMemoDrafts] = useState<Record<string, string>>({});
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [replyNotes, setReplyNotes] = useState<Record<string, string[]>>({});
+  const [notificationBusy, setNotificationBusy] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const load = useCallback(async (activeToken: string) => {
@@ -232,6 +349,27 @@ export function AdminPage() {
     const draft = buildDirectReplyDraft({ topic: directTopic, name: directName });
     setDirectResult({ brief, draft: draft?.text ?? '', notes: draft?.notes ?? [] });
     setCopiedKey(null);
+  }
+
+  async function retryNotification(item: InquiryRecord) {
+    if (!token || notificationBusy || !item.notification) return;
+    if (['sending', 'uncertain'].includes(item.notification.status)
+      && !window.confirm('텔레그램 대화방에 이 접수번호가 있으면 취소해 주세요. 확인 없이 다시 보내면 중복 알림이 갈 수 있습니다.')) return;
+    setError(null);
+    setNotificationBusy(item.id);
+    try {
+      const result = await retryInquiryNotification(token, item.id);
+      if (result.ok) {
+        replaceItem(result.value);
+      } else if (result.error === 'conflict') {
+        await load(token);
+        setError('현재 이 알림을 다시 보낼 수 없습니다. 접수의 발송 상태와 다시 보낼 수 있는 시각을 확인해 주세요.');
+      } else {
+        setError('알림 결과를 확인할 수 없습니다. 접수 목록과 텔레그램 대화방을 확인해 주세요.');
+      }
+    } finally {
+      setNotificationBusy(null);
+    }
   }
 
   function replaceItem(updated: InquiryRecord) {
@@ -455,6 +593,9 @@ export function AdminPage() {
               <strong>{item.id}</strong> · {item.topic} ·{' '}
               {item.purged ? '(개인정보 파기됨)' : item.name} · {formatDateTime(item.receivedAt)} ·{' '}
               {STATUS_LABEL[item.status]}
+              {!item.purged && item.notification && item.notification.status !== 'sent' && (
+                <> · {NOTIFICATION_LABEL[item.notification.status]}</>
+              )}
             </summary>
 
             {item.purged ? (
@@ -467,6 +608,22 @@ export function AdminPage() {
               </>
             ) : (
               <>
+                <div>
+                  <p className="note" aria-live="polite">
+                    텔레그램 알림 · {item.notification ? NOTIFICATION_LABEL[item.notification.status] : '기록 없음'}
+                    {item.notification?.attemptedAt && ` · 최근 시도 ${formatDateTime(item.notification.attemptedAt)} · ${item.notification.attempts}회`}
+                    {item.notification?.retryAt && Date.parse(item.notification.retryAt) > Date.now()
+                      && ` · ${formatDateTime(item.notification.retryAt)} 이후 재시도 가능`}
+                    {item.notification?.error === 'telegram_not_configured' && ' · 봇 또는 대화방 설정 확인 필요'}
+                    {item.notification?.error?.startsWith('telegram_http_') && ` · 오류 ${item.notification.error.slice('telegram_http_'.length)}`}
+                  </p>
+                  {item.notification && item.notification.status !== 'sent' && (
+                    <button type="button" className="button" disabled={notificationBusy !== null}
+                      onClick={() => void retryNotification(item)}>
+                      {notificationBusy === item.id ? '다시 보내는 중…' : '텔레그램 알림 다시 보내기'}
+                    </button>
+                  )}
+                </div>
                 <p>
                   연락처: <a href={`tel:${item.phone}`}>{item.phone}</a>
                   {item.email && (
@@ -656,6 +813,8 @@ export function AdminPage() {
                     </>
                   )}
                 </div>
+
+                <AiConsultDraftView key={item.updatedAt ?? item.id} item={item} token={token} />
 
                 <button
                   className="button admin-purge"

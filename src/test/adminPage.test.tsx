@@ -107,6 +107,7 @@ function stubAdminFetch(records: Record<string, unknown>[] = ITEMS) {
       const base = items.find((item) => item.id === body.id) as (typeof ITEMS)[number];
       const item = {
         ...base,
+        ...(body.action === 'retry_notification' ? { notification: { status: 'sent', attempts: 2 } } : {}),
         ...('followUpDate' in body ? { followUpDate: body.followUpDate } : {}),
         ...(body.status ? { status: body.status } : {}),
         ...(body.memo
@@ -150,6 +151,20 @@ describe('접수 관리 페이지', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it('실패한 텔레그램 알림을 관리 화면에서 다시 보내고 접수 결과를 표시한다', async () => {
+    const failed = { ...ITEMS[0], notification: { status: 'failed', attempts: 1, error: 'telegram_http_429' } };
+    const { user, fetchMock } = await login(stubAdminFetch([failed, ITEMS[1]]));
+    await user.click(screen.getByText(failed.id));
+    expect(screen.getByText(/텔레그램 알림 · 발송 실패/)).toHaveTextContent('오류 429');
+    await user.click(screen.getByRole('button', { name: '텔레그램 알림 다시 보내기' }));
+    expect(await screen.findByText(/텔레그램 알림 · 텔레그램 접수 확인/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '텔레그램 알림 다시 보내기' })).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith('https://example.test/api/admin', expect.objectContaining({
+      method: 'PATCH',
+      body: JSON.stringify({ id: failed.id, action: 'retry_notification' }),
+    }));
   });
 
   it('한국 자정에는 오늘과 연체 일정만 표시하고 완료·파기·미예약 접수는 제외한다', async () => {
@@ -298,6 +313,62 @@ describe('접수 관리 페이지', () => {
     expect(draft.value).toContain('혈중알코올농도');
     expect(draft.value).toContain('정명 행정사사무소 대표 행정사 정재훈입니다.');
     expect(draft.value).toContain('이메일 jungmyungoffice@naver.com');
+  });
+
+  it('검토 단계에서 AI 전송을 기다리고 확인을 누른 뒤 결과를 편집할 수 있다', async () => {
+    const inquiry = {
+      ...ITEMS[0], topic: '기타', message: '홍길동 010-1234-5678 공공시장에 전시물을 두고 싶습니다.',
+      memos: [{ at: '2026-07-17T04:00:00.000Z', text: '판매하지 않는다고 답함' }],
+    };
+    const { user, fetchMock } = await login(stubAdminFetch([inquiry, ITEMS[1]]));
+    await user.click(screen.getByText(inquiry.id));
+    const item = within(screen.getByText(inquiry.id).closest('details')!);
+    await user.click(item.getByRole('button', { name: 'AI 상담 초안 만들기' }));
+    const review = item.getByLabelText('AI에 보낼 내용') as HTMLTextAreaElement;
+    expect(review.value).toContain('판매하지 않는다고 답함');
+    expect(review.value).not.toContain(inquiry.name);
+    expect(review.value).not.toContain(inquiry.phone);
+    expect(fetchMock.mock.calls.filter(([, option]) => option.method === 'POST')).toHaveLength(1);
+    fireEvent.change(review, { target: { value: '전시물 배치 문의. 판매하지 않음.' } });
+    fetchMock.mockResolvedValueOnce({
+      ok: true, status: 200, json: async () => ({
+        ok: true, source: 'ai', draft: '시장 운영 담당자에게 먼저 문의해 보세요.',
+        notes: ['공식 근거 확인 후 회신하세요.'],
+        brief: [{ title: '회신 전 다음 행동', lines: ['시장 운영 기준 확인'] }],
+      }),
+    });
+    await user.click(item.getByRole('button', { name: '확인하고 AI 초안 만들기' }));
+    expect(item.getByText(/AI 상담 초안이 준비됐습니다/)).toHaveAttribute('role', 'status');
+    expect(item.getByRole('region', { name: 'AI 상담 준비 메모' })).toHaveTextContent('시장 운영 기준 확인');
+    const draft = item.getByLabelText('AI 회신문 초안');
+    expect(draft).toHaveValue('시장 운영 담당자에게 먼저 문의해 보세요.');
+    fireEvent.change(draft, { target: { value: '확인 후 회신드리겠습니다.' } });
+    expect(draft).toHaveValue('확인 후 회신드리겠습니다.');
+    expect(fetchMock).toHaveBeenLastCalledWith('https://example.test/api/admin', expect.objectContaining({
+      method: 'POST', body: JSON.stringify({ action: 'draft', id: inquiry.id, context: '전시물 배치 문의. 판매하지 않음.' }),
+    }));
+  });
+
+  it('도토리 문의는 저장한 후속 답변을 준비 메모와 다시 만든 회신에 반영한다', async () => {
+    const record = {
+      ...ITEMS[0],
+      topic: '인허가',
+      message: '도토리 전분채취후 잔재물 재활용(퇴비)로 사용하기위한 신고대행 가능 한가요?',
+    };
+    const { user } = await login(stubAdminFetch([record]));
+    const item = document.getElementById(`inquiry-${record.id}`)!;
+    const generate = within(item).getByRole('button', { name: '회신문 생성' });
+    await user.click(generate);
+    const draft = within(item).getByLabelText(/회신문 초안/) as HTMLTextAreaElement;
+    expect(draft.value).toContain('판매하실 계획인가요');
+    expect(draft.value.split('\n').filter((line) => /^\d+\)/.test(line))).toHaveLength(3);
+
+    await user.type(within(item).getByLabelText('처리 메모'), '공장에서 나온 찌꺼기를 옆 농가에 줍니다.');
+    await user.click(within(item).getByRole('button', { name: '메모 추가' }));
+    await within(item).findByText(/다른 농가·업체에 무상 제공 또는 바로 인계할 계획/);
+    await user.click(generate);
+    expect(draft.value).not.toContain('판매하실 계획인가요');
+    expect(draft.value).toContain('받는 농가에 찌꺼기 그대로 주시나요');
   });
 
   it('비자 접수 답변은 다시 묻지 않고, 연락 언어가 한국어가 아니면 번역 검수 메모를 보여준다', async () => {
