@@ -97,6 +97,98 @@ describe('관리자 API 핸들러', () => {
     vi.unstubAllGlobals();
   });
 
+  it('상담 결과를 초안과 확정 이력으로 저장하고 새 메모와 동시 수정 및 파기를 구분한다', async () => {
+    const id = 'JM-20261130-OUT2';
+    const item = { id, status: 'new', topic: '기타', receivedAt: '2026-11-30T00:00:00.000Z', memos: [] };
+    stubRedis(new Map([['inquiry:' + id, JSON.stringify(item)]]), [id]);
+    const request = async (method, body) => {
+      const res = mockRes();
+      await handler({ method, headers: AUTH, body: { id, ...body } }, res);
+      return res;
+    };
+    const fields = {
+      customerText: '고객에게 확인을 마친 내용을 안내합니다.',
+      internalPlan: '내부에서 자료를 대조합니다.',
+      evidence: '2026년 11월 30일 기관 안내 확인',
+      nextAction: '다음 자료 확인 후 전화',
+    };
+    function outcome(expectedRevision, reviewedMemoCount, confirm, values = fields) {
+      return { consultationOutcome: { expectedRevision, reviewedMemoCount, confirm, ...values } };
+    }
+    const invalid = await request('PATCH', outcome(0, 0, true, { ...fields, evidence: '' }));
+    expect(invalid.statusCode).toBe(400);
+    const draft = await request('PATCH', outcome(0, 0, false));
+    expect(draft.statusCode).toBe(200);
+    expect(draft.body.item.consultationOutcome.confirmed).toEqual([]);
+    const confirm = { ...outcome(1, 0, true, { ...fields, expectedFollowUpDate: null }), followUpDate: '2026-12-01' };
+    const results = await Promise.all([request('PATCH', confirm), request('PATCH', confirm)]);
+    expect(results.some((result) => result.statusCode === 200)).toBe(true);
+    expect((await request('PATCH', confirm)).statusCode).toBe(409);
+    const newMemo = await request('PATCH', { memo: '고객이 추가 자료를 보냄' });
+    const original = newMemo.body.item.consultationOutcome;
+    expect(original.current.reviewedMemoCount).toBe(0);
+    expect(original.confirmed).toHaveLength(1);
+    expect(original.confirmed[0].followUpDate).toBe('2026-12-01');
+    expect(newMemo.body.item.followUpDate).toBe('2026-12-01');
+    expect((await request('PATCH', outcome(2, 0, true))).statusCode).toBe(409);
+    expect((await request('PATCH', {
+      ...outcome(2, 1, true, { ...fields, expectedFollowUpDate: null }),
+      followUpDate: '2026-12-02',
+    })).statusCode).toBe(409);
+    const revised = await request('PATCH', outcome(2, 1, false, { ...fields, customerText: '새 버전' }));
+    expect(revised.body.item.consultationOutcome.confirmed[0]).toEqual(original.confirmed[0]);
+    const finalized = await request('PATCH', outcome(3, 1, true, { ...fields, customerText: '새 버전' }));
+    expect(finalized.body.item.consultationOutcome.confirmed.map((entry) => entry.customerText)).toEqual([
+      fields.customerText, '새 버전',
+    ]);
+    const reopened = await request('GET');
+    expect(reopened.headers['Cache-Control']).toBe('no-store');
+    expect(reopened.body.items[0].consultationOutcome.current.customerText).toBe('새 버전');
+    vi.stubEnv('CONNECTOR_TOKEN', 'connector-secret');
+    const connectorResponse = mockRes();
+    await connector({ method: 'GET', headers: { authorization: 'Bearer connector-secret' } }, connectorResponse);
+    expect(connectorResponse.body.items[0]).not.toHaveProperty('consultationOutcome');
+    const purged = await request('DELETE');
+    expect(purged.body.item).not.toHaveProperty('consultationOutcome');
+    expect(purged.body.item).not.toHaveProperty('followUpDate');
+    expect((await request('PATCH', { ...outcome(4, 1, true), status: 'done' })).statusCode).toBe(409);
+  });
+
+  it('결과 AI에는 전용 키만 쓰고 429에서 기본 작성으로 돌아간다', async () => {
+    const id = 'JM-20261130-TST1';
+    const message = '실제 사건 가정용 비공개 계약 내용입니다.';
+    const item = { id, status: 'new', topic: '기타', message };
+    const { fetchMock } = stubRedis(new Map([['inquiry:' + id, JSON.stringify(item)]]));
+    const redis = fetchMock.getMockImplementation();
+    const google = vi.fn().mockResolvedValue({ ok: false, status: 429 });
+    fetchMock.mockImplementation((url, options) => String(url).startsWith('https://generativelanguage.googleapis.com/')
+      ? google(url, options) : redis(url, options));
+    vi.stubEnv('CONSULT_OUTCOME_GEMINI_FREE_ENABLED', '1');
+    vi.stubEnv('GEMINI_API_KEY', 'generic-key');
+    vi.stubEnv('CONSULT_OUTCOME_GEMINI_FREE_API_KEY', '');
+    const request = async (fields = {}, headers = AUTH) => {
+      const res = mockRes();
+      await handler({ method: 'POST', headers, body: {
+        action: 'outcome_draft', id, publicQuestion: '일반적인 시설 이용 절차는 어떻게 확인하나요?', confirmedPublic: true, ...fields,
+      } }, res);
+      return res;
+    };
+    expect((await request({}, {})).statusCode).toBe(401);
+    expect((await request()).body).toMatchObject({ source: 'fallback', reason: 'not_configured' });
+    vi.stubEnv('CONSULT_OUTCOME_GEMINI_FREE_API_KEY', 'dedicated-synthetic-key');
+    expect((await request({ confirmedPublic: false })).body).toMatchObject({ reason: 'invalid_question' });
+    expect((await request({ publicQuestion: message })).body).toMatchObject({ reason: 'invalid_question' });
+    expect(google).not.toHaveBeenCalled();
+    const limited = await request();
+    expect(limited.headers['Cache-Control']).toBe('no-store');
+    expect(limited.body).toMatchObject({ source: 'fallback', reason: 'rate_limited' });
+    expect(google).toHaveBeenCalledTimes(1);
+    const [, options] = google.mock.calls[0];
+    expect(options.headers['x-goog-api-key']).toBe('dedicated-synthetic-key');
+    expect(options.body).not.toContain(message);
+    expect(options.body).not.toContain(id);
+  });
+
   it('AI 초안은 인증과 전송 승인된 문단을 요구하고 연결이 꺼져 있으면 외부 호출하지 않는다', async () => {
     const id = 'JM-20261130-TST1';
     const item = { id, status: 'new', topic: '기타', receivedAt: '2026-11-30T00:00:00.000Z' };

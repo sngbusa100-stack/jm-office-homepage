@@ -22,6 +22,18 @@ npm run check    # 형식 검사 + 시험 + 빌드 + 배포본 검사. 고친 �
 
 설정을 끄려면 `CONSULT_AI_ENABLED`를 제거하거나 `0`으로 바꾼다. 연결이 꺼졌거나, 승인된 전송 요청이 사무소 기준 시간당 20건을 넘거나, 모델 응답을 사용할 수 없으면 화면에 이유와 기본 초안을 표시한다. AI가 법령을 조회해 사실을 검증하는 기능은 없으므로, 담당자가 공식 근거와 서류를 대조한 뒤 회신한다.
 
+## 상담 결과 작성의 무료 Gemini
+
+관리자가 **무료 Gemini로 일반 안내 초안 만들기**를 열고 공개해도 되는 일반 질문을 새로 쓴 뒤 전송을 확인한다. Google에는 해당 질문과 고정된 작성 지침만 보낸다. 고객·업체 이름, 사건 원문과 경위, 내부 메모, 접수번호, 확정 결과는 질문 칸에 넣지 않는다. 알려진 식별정보와 원문 복사를 막는 검사는 보조 수단이다. Google은 무료 서비스 입력과 출력을 제품 개선에 사용할 수 있고 사람이 검토할 수 있다. 개인정보·민감정보·기밀정보는 무료 서비스 약관상 전송할 수 없다. 담당자는 생성된 안내와 확인 사항을 공식 근거 및 실제 사건 자료와 대조하고 확정한다. [Google 무료 서비스 약관](https://aistudio.google.com/docs/terms)
+
+초기 상태는 꺼짐이다. 운영 적용을 승인받으면 아래 순서로 확인한다.
+
+1. Google AI Studio에서 이 홈페이지 결과 작성 기능 전용 Google Cloud 프로젝트가 **Free** 등급인지 확인한다. Cloud Billing에서도 해당 프로젝트에 결제 계정이 연결되어 있지 않은지 확인한다. 키가 속한 프로젝트가 사용 등급을 결정한다. 결제를 연결했거나 다른 프로그램이 사용 중인 프로젝트의 키를 넣지 않는다. [키와 프로젝트](https://aistudio.google.com/docs/api-key) · [결제와 등급](https://aistudio.google.com/docs/billing)
+2. 해당 프로젝트의 전용 Gemini API 인증 키를 Vercel의 이 홈페이지 프로젝트 Production 환경에서 서버 전용 비밀 변수 `CONSULT_OUTCOME_GEMINI_FREE_API_KEY`로 등록하고, 서버 변수 `CONSULT_OUTCOME_GEMINI_FREE_ENABLED=1`로 켠다. 키를 `VITE_` 변수나 소스에 넣지 않는다. 앱은 키의 프로젝트 결제 상태를 읽을 수 없으므로 활성화 전에 첫 단계의 확인이 필요하다.
+3. 설정을 적용한 배포에서 공개 합성 질문 한 건으로 결과 생성과 편집을 확인한다. 프로젝트의 현재 한도는 Google AI Studio에서 확인한다. 사무소 전체 시간당 최대 20건까지 모델 호출을 시도하며, 설정 누락·한도 초과·Google 429·장애 시 작성 중인 내용으로 계속 작업한다. 다른 모델로 재호출하지 않는다. 끄려면 `CONSULT_OUTCOME_GEMINI_FREE_ENABLED`를 제거하거나 `0`으로 설정하고 적용한다. [Google 요청 한도](https://aistudio.google.com/docs/rate-limits)
+
+모델은 표준 텍스트 생성의 무료 한도를 제공하는 안정 버전 `gemini-3.5-flash-lite`다. 2026년 11월 30일 확인 기준 무료 등급의 표준 입력·출력 비용은 0이고, 유료 등급 표준 단가는 백만 토큰당 입력 0.30달러, 출력 2.50달러다. Gemini 2.5 Flash는 2026년 12월 1일부터 3.5 Flash-Lite로 전환될 예정이므로 새 경로는 안정 모델 ID를 직접 사용한다. 운영 적용 전 공식 가격과 종료 공지를 확인한다. [모델](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) · [가격](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite) · [종료 공지](https://aistudio.google.com/docs/deprecations#gemini-2.5-flash-models)
+
 ## 폴더
 
 | 위치 | 무엇 |

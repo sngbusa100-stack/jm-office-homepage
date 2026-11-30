@@ -9,6 +9,35 @@ export interface InquiryMemo {
   text: string;
 }
 
+export interface OutcomeContent {
+  customerText: string;
+  internalPlan: string;
+  evidence: string;
+  nextAction: string;
+}
+
+export interface OutcomeRevision extends OutcomeContent {
+  revision: number;
+  reviewedMemoCount: number;
+  draftedAt: string;
+  updatedAt: string;
+  confirmedAt?: string;
+  followUpDate?: string | null;
+}
+
+export interface ConsultationOutcome {
+  revision: number;
+  current: OutcomeRevision;
+  confirmed: OutcomeRevision[];
+}
+
+export interface OutcomePatch extends OutcomeContent {
+  expectedRevision: number;
+  reviewedMemoCount: number;
+  expectedFollowUpDate?: string | null;
+  confirm: boolean;
+}
+
 export interface InquiryDiagnosis {
   domain: string;
   /** questionId → optionId */
@@ -65,6 +94,7 @@ export interface InquiryRecord {
   };
   consent?: { version: string; at: string };
   memos?: InquiryMemo[];
+  consultationOutcome?: ConsultationOutcome;
   updatedAt?: string;
   purged?: boolean;
   purgedAt?: string;
@@ -163,6 +193,27 @@ export async function requestAiConsultDraft(token: string, id: string, context: 
   return { ok: true, value };
 }
 
+export type OutcomeAiDraft =
+  | { source: 'ai'; customerText: string; internalPlan: string }
+  | { source: 'fallback'; reason: 'invalid_question' | 'not_configured' | 'rate_limited' | 'provider_unavailable' };
+
+export async function requestOutcomeAiDraft(
+  token: string, id: string, publicQuestion: string, confirmedPublic: boolean, signal: AbortSignal,
+): Promise<AdminResult<OutcomeAiDraft>> {
+  const result = await callAdmin<OutcomeAiDraft & { ok: boolean }>(
+    'POST', token, { action: 'outcome_draft', id, publicQuestion, confirmedPublic }, signal,
+  );
+  if (!result.ok) return result;
+  const value = result.value;
+  if (value?.ok === true && ((value.source === 'ai'
+    && typeof value.customerText === 'string' && typeof value.internalPlan === 'string')
+    || (value.source === 'fallback'
+    && ['invalid_question', 'not_configured', 'rate_limited', 'provider_unavailable'].includes(value.reason)))) {
+    return { ok: true, value };
+  }
+  return { ok: false, error: 'server' };
+}
+
 export async function fetchInquiries(token: string): Promise<AdminResult<InquiryRecord[]>> {
   const result = await callAdmin<{ items: InquiryRecord[] }>('GET', token);
   if (!result.ok) return result;
@@ -217,6 +268,7 @@ export async function patchInquiry(
     memo?: string;
     followUpDate?: string | null;
     pipelineStage?: InquiryRecord['pipelineStage'];
+    consultationOutcome?: OutcomePatch;
   },
 ): Promise<AdminResult<InquiryRecord>> {
   const result = await callAdmin<{ item: InquiryRecord }>('PATCH', token, { id, ...patch });

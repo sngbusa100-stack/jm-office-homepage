@@ -43,7 +43,7 @@ export function fallbackConsultDraft(record, reason) {
   return { ok: true, source: 'fallback', reason, ...buildBasicConsultDraft(record) };
 }
 
-function validatedText(text, record, limit) {
+export function validatedConsultAiText(text, record, limit) {
   const normalized = typeof text === 'string' ? normalizeAiConsultText(text) : '';
   if (!normalized.trim() || normalized.length > limit || UNSUPPORTED_CLAIMS.some((pattern) => pattern.test(normalized))) {
     throw new Error('invalid_model_text');
@@ -59,13 +59,13 @@ function parseResult(data, record) {
     throw new Error('incomplete_model_result');
   }
   const source = JSON.parse(choice.message.content);
-  const result = { answer: validatedText(source.answer, record, 1100) };
+  const result = { answer: validatedConsultAiText(source.answer, record, 1100) };
   for (const [field, limit] of Object.entries(ARRAY_FIELDS)) {
     const values = source[field];
     if (!Array.isArray(values) || values.length > limit || (field === 'nextSteps' && !values.length)) {
       throw new Error('invalid_model_result');
     }
-    result[field] = values.map((text) => validatedText(text, record, 350));
+    result[field] = values.map((text) => validatedConsultAiText(text, record, 350));
   }
   return result;
 }

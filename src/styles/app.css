@@ -676,6 +676,13 @@ th { background: var(--surface-muted); font-weight: 700; }
 .admin-reply {
   margin-top: 12px;
 }
+.admin-reply fieldset {
+  min-inline-size: 0;
+}
+.admin-outcome-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
 .admin-brief {
   margin-top: 8px;
   padding: 4px 12px 12px;

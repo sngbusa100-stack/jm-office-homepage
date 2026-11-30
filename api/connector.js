@@ -25,7 +25,7 @@ function safely(build, item) {
   }
 }
 
-function connectorRecord({ notification, ...record }) {
+function connectorRecord({ notification, consultationOutcome, ...record }) {
   return record;
 }
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { readStorage, removeStorage, safeSessionGet, safeSessionSet, writeStorage } from '../lib/browserStorage';
 import {
   fetchAdminDashboard,
+  fetchInquiries,
   loginAdmin,
   patchInquiry,
   purgeInquiry,
@@ -17,6 +18,7 @@ import type { ConsultBriefSection } from '../../api/_consult-brief.mjs';
 import { AI_CONTEXT_LIMIT, buildBasicConsultDraft, prepareAiConsultContext } from '../../api/_ai-consult-context.mjs';
 import { AdminFunnel } from '../components/AdminFunnel';
 import { FollowUpEditor } from '../components/FollowUpEditor';
+import { ConsultationOutcomeEditor } from '../components/ConsultationOutcomeEditor';
 import { findCheck } from '../data/checks';
 import { describeVisaDiagnosisAnswer } from '../data/visaDiagnosisLabels';
 import { describeVisaIntake } from '../data/visaIntake';
@@ -373,7 +375,11 @@ export function AdminPage() {
   }
 
   function replaceItem(updated: InquiryRecord) {
-    setItems((prev) => prev?.map((item) => (item.id === updated.id ? updated : item)) ?? prev);
+    setItems((prev) => prev?.map((item) => {
+      if (item.id !== updated.id || (item.purged && !updated.purged)) return item;
+      if (!updated.purged && (item.updatedAt ?? '') > (updated.updatedAt ?? '')) return item;
+      return updated;
+    }) ?? prev);
   }
 
   async function handleStatus(id: string, status: InquiryRecord['status']) {
@@ -544,6 +550,9 @@ export function AdminPage() {
           <button className="button" type="button" onClick={() => showInquiry(item.id)}>
             {upcoming ? '예정' : item.followUpDate === today ? '오늘' : '기한 지남'} · {item.followUpDate} · {item.name} · {item.topic} · {item.id}
           </button>
+          {item.consultationOutcome?.confirmed.at(-1)?.nextAction && (
+            <p className="admin-outcome-text">{item.consultationOutcome.confirmed.at(-1)?.nextAction}</p>
+          )}
         </li>)}</ul> : <p className="note">{upcoming ? '내일부터 7일간 예정된 재연락이 없습니다.' : '오늘까지 예정된 재연락이 없습니다.'}</p>}
       </section>}
 
@@ -815,6 +824,20 @@ export function AdminPage() {
                 </div>
 
                 <AiConsultDraftView key={item.updatedAt ?? item.id} item={item} token={token} />
+
+                <ConsultationOutcomeEditor item={item} token={token} formatDateTime={formatDateTime} copyText={copyText}
+                  save={async (patch) => {
+                    const result = await patchInquiry(token, item.id, patch);
+                    if (result.ok) replaceItem(result.value);
+                    return result;
+                  }}
+                  refresh={async () => {
+                    const result = await fetchInquiries(token);
+                    if (!result.ok) return false;
+                    const latest = result.value.find((entry) => entry.id === item.id);
+                    if (latest) replaceItem(latest);
+                    return Boolean(latest);
+                  }} />
 
                 <button
                   className="button admin-purge"

@@ -4,7 +4,8 @@ export function FollowUpEditor({ date, save }: {
   date?: string;
   save: (patch: { followUpDate?: string | null; memo?: string }) => Promise<string>;
 }) {
-  const [draft, setDraft] = useState(date ?? '');
+  const [draft, setDraft] = useState<string | null>(null);
+  const selectedDate = draft ?? date ?? '';
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const dateInput = useRef<HTMLInputElement>(null);
@@ -14,7 +15,7 @@ export function FollowUpEditor({ date, save }: {
     try {
       const error = await save(patch);
       setNotice(error || (patch.memo === '부재중' ? '부재중으로 기록했습니다. 다음 연락일을 정해 주세요.' : '저장했습니다.'));
-      if (!error && patch.followUpDate !== undefined) setDraft(patch.followUpDate ?? '');
+      if (!error && patch.followUpDate !== undefined) setDraft(null);
       if (!error && patch.memo === '부재중') requestAnimationFrame(() => dateInput.current?.focus());
     } finally {
       setBusy(false);
@@ -24,10 +25,10 @@ export function FollowUpEditor({ date, save }: {
   return (
     <fieldset disabled={busy} className="admin-actions">
       <legend>재연락 일정</legend>
-      <label>다음 연락일 <input ref={dateInput} type="date" value={draft}
+      <label>다음 연락일 <input ref={dateInput} type="date" value={selectedDate}
         onChange={(event) => { setDraft(event.target.value); setNotice(''); }} /></label>
-      <button className="button" type="button" disabled={!draft || draft === date}
-        onClick={() => void submit({ followUpDate: draft })}>일정 저장</button>
+      <button className="button" type="button" disabled={!selectedDate || selectedDate === date}
+        onClick={() => void submit({ followUpDate: selectedDate })}>일정 저장</button>
       <button className="button" type="button" onClick={() => void submit({ memo: '통화함' })}>
         통화함
       </button>

@@ -104,9 +104,22 @@ function stubAdminFetch(records: Record<string, unknown>[] = ITEMS) {
     }
     if (options.method === 'PATCH') {
       const body = JSON.parse(String(options.body));
-      const base = items.find((item) => item.id === body.id) as (typeof ITEMS)[number];
+      const base = items.find((item) => item.id === body.id) as (typeof ITEMS)[number] & {
+        consultationOutcome?: import('../lib/adminApi').ConsultationOutcome;
+      };
+      const outcome = body.consultationOutcome;
+      const now = '2026-07-17T04:00:00.000Z';
+      const revision = outcome?.expectedRevision + 1;
+      const current = outcome && {
+        ...outcome, revision, draftedAt: now, updatedAt: now,
+        ...(outcome.confirm ? { confirmedAt: now } : {}),
+      };
+      const history = base.consultationOutcome?.confirmed ?? [];
       const item = {
         ...base,
+        ...(current ? { consultationOutcome: {
+          revision, current, confirmed: outcome.confirm ? [...history, current] : history,
+        } } : {}),
         ...(body.action === 'retry_notification' ? { notification: { status: 'sent', attempts: 2 } } : {}),
         ...('followUpDate' in body ? { followUpDate: body.followUpDate } : {}),
         ...(body.status ? { status: body.status } : {}),
@@ -207,7 +220,7 @@ describe('접수 관리 페이지', () => {
     const { user, fetchMock } = await login(stubAdminFetch([ITEMS[0]]));
     const item = screen.getByText(/JM-20260717-AB12/).closest('details')!;
     await user.click(item.querySelector('summary')!);
-    const date = within(item).getByLabelText(/다음 연락일/);
+    const date = within(item).getByLabelText('다음 연락일');
     fireEvent.change(date, { target: { value: '2026-07-20' } });
     const patches = () => fetchMock.mock.calls
       .filter(([, options]) => options.method === 'PATCH')
@@ -220,6 +233,27 @@ describe('접수 관리 페이지', () => {
     await user.click(within(item).getByRole('button', { name: '연락 완료' }));
     expect(patches()).toEqual([saved, { id: ITEMS[0].id, memo: '부재중' },
       { id: ITEMS[0].id, memo: '통화함' }, { id: ITEMS[0].id, followUpDate: null }]);
+  });
+
+  it('AI 없이 상담 결과를 확정하고 오늘 연락 목록과 새 메모 안내에서 확인한다', async () => {
+    const { user, fetchMock: mock } = await login();
+    const item = document.getElementById(`inquiry-${ITEMS[0].id}`)!;
+    await user.click(item.querySelector('summary')!);
+    await user.click(within(item).getByText('상담 후 결과 작성'));
+    await user.click(within(item).getByRole('button', { name: '기본 초안 넣기' }));
+    expect((within(item).getByLabelText('고객 안내문') as HTMLTextAreaElement).value).toContain('정명 행정사사무소');
+    await user.type(within(item).getByLabelText('확인 근거 메모'), '기관에서 받은 답변');
+    await user.type(within(item).getByLabelText('다음 행동'), '확인 후 전화');
+    fireEvent.change(within(item).getByLabelText('확정 시 다음 연락일'), { target: { value: '2025-01-02' } });
+    await user.click(within(item).getByRole('button', { name: '확정 저장' }));
+    const queue = screen.getByRole('region', { name: '오늘 연락할 고객' });
+    expect(await within(queue).findByText('확인 후 전화')).toBeInTheDocument();
+    expect(within(item).getByLabelText('다음 연락일')).toHaveValue('2025-01-02');
+    expect(mock.mock.calls.some(([, options]) => options.method === 'POST'
+      && JSON.parse(String(options.body)).action)).toBe(false);
+    await user.type(within(item).getByLabelText('처리 메모'), '보완 자료 수령');
+    await user.click(within(item).getByRole('button', { name: '메모 추가' }));
+    expect(await within(item).findByText(/새 처리 메모 1건/)).toBeInTheDocument();
   });
 
   it('비밀번호 입력 전에는 목록을 요청하지 않는다', () => {

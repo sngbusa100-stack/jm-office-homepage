@@ -5,6 +5,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { loginWithPassword, validAdminSession } from './_admin-password.mjs';
 import { AI_CONTEXT_LIMIT } from './_ai-consult-context.mjs';
 import { fallbackConsultDraft, generateAiConsultDraft } from './_ai-consult.mjs';
+import { generateOutcomeAiDraft, outcomeAiFallback, publicOutcomeQuestion } from './_outcome-ai.mjs';
 import { applyCors } from './_cors.mjs';
 import {
   applyInquiryPatch,
@@ -20,6 +21,7 @@ import {
 import { createFunnelStore, emptyFunnelSummary } from './_funnel.mjs';
 import { urgentReasons } from './_urgency.mjs';
 import { notifyInquiry } from './_inquiry-notification.mjs';
+import { applyConsultationOutcome } from './_consultation-outcome.mjs';
 
 /** Bearer 토큰을 상수 시간 비교로 검증한다 (길이 차이 노출 방지 위해 해시 후 비교). */
 export function isAuthorized(authHeader, adminToken) {
@@ -40,7 +42,8 @@ export default async function handler(req, res) {
   if (applyCors(req, res, { methods: 'GET, POST, PATCH, DELETE, OPTIONS' })) return;
 
   const draftAction = req.method === 'POST' && req.body?.action === 'draft';
-  if (req.method === 'POST' && !draftAction) {
+  const outcomeDraftAction = req.method === 'POST' && req.body?.action === 'outcome_draft';
+  if (req.method === 'POST' && !draftAction && !outcomeDraftAction) {
     return loginWithPassword(req, res);
   }
 
@@ -65,6 +68,7 @@ export default async function handler(req, res) {
     res.status(401).json({ ok: false, error: 'unauthorized' });
     return;
   }
+  res.setHeader('Cache-Control', 'no-store');
 
   const cfg = redisConfig();
   if (!cfg) {
@@ -74,11 +78,11 @@ export default async function handler(req, res) {
   const store = createInquiryStore(cfg);
 
   try {
-    if (draftAction) {
+    if (draftAction || outcomeDraftAction) {
       res.setHeader('Cache-Control', 'no-store');
       const { id, context } = req.body;
       if (typeof id !== 'string' || !/^JM-\d{8}-[A-Z0-9]{4}$/.test(id)
-          || typeof context !== 'string' || !context.trim() || context.length > AI_CONTEXT_LIMIT) {
+          || (draftAction && (typeof context !== 'string' || !context.trim() || context.length > AI_CONTEXT_LIMIT))) {
         res.status(400).json({ ok: false, error: 'invalid_draft_request' });
         return;
       }
@@ -89,6 +93,24 @@ export default async function handler(req, res) {
       }
       if (record.purged || isRetentionExpired(record)) {
         res.status(409).json({ ok: false, error: 'already_purged' });
+        return;
+      }
+      if (outcomeDraftAction) {
+        const { publicQuestion, confirmedPublic } = req.body;
+        if (!publicOutcomeQuestion(publicQuestion, confirmedPublic, record)) {
+          res.status(200).json(outcomeAiFallback('invalid_question'));
+          return;
+        }
+        const key = process.env.CONSULT_OUTCOME_GEMINI_FREE_API_KEY?.trim();
+        if (process.env.CONSULT_OUTCOME_GEMINI_FREE_ENABLED !== '1' || !key) {
+          res.status(200).json(outcomeAiFallback('not_configured'));
+          return;
+        }
+        const allowed = await checkRateLimit(cfg, rateLimitKey('admin-outcome-ai', 'office'), { limit: 20, windowSec: 3600 })
+          .catch(() => false);
+        res.status(200).json(allowed
+          ? await generateOutcomeAiDraft(record, publicQuestion, confirmedPublic, key)
+          : outcomeAiFallback('rate_limited'));
         return;
       }
       const token = (process.env.VERCEL === '1' && req.headers['x-vercel-oidc-token'])
@@ -116,13 +138,18 @@ export default async function handler(req, res) {
       for (const item of items) {
         if (isRetentionExpired(item, now)) {
           try {
-            const purged = purgeInquiryRecord(item, now);
-            await store.save(purged);
-            swept.push(purged);
-            continue;
+            const latest = await store.get(item.id);
+            if (!latest) continue;
+            if (!isRetentionExpired(latest, now)) {
+              swept.push(latest);
+              continue;
+            }
+            const purged = purgeInquiryRecord(latest, now);
+            if (await store.replaceIfCurrent(latest, purged)) swept.push(purged);
           } catch {
-            // 파기 실패 시 원본을 그대로 두고 다음 조회에서 재시도한다.
+            // 다음 조회에서 다시 시도한다. 파기 기한이 지난 개인정보는 응답에서 제외한다.
           }
+          continue;
         }
         swept.push(item);
       }
@@ -167,7 +194,7 @@ export default async function handler(req, res) {
         // 파기된 접수는 통계용 상태만 바꿀 수 있다(메모·수임 단계·재파기는 거절).
         const statusOnly =
           req.method === 'PATCH' && body.memo === undefined && body.pipelineStage === undefined
-          && body.followUpDate === undefined;
+          && body.followUpDate === undefined && body.consultationOutcome === undefined;
         if (!statusOnly || body.status === undefined) {
           res.status(409).json({ ok: false, error: 'already_purged' });
           return;
@@ -175,6 +202,43 @@ export default async function handler(req, res) {
         const result = applyPurgedStatus(record, body.status);
         if (!result.ok) {
           res.status(400).json({ ok: false, errors: result.errors });
+          return;
+        }
+        if (!await store.replaceIfCurrent(record, result.value)) {
+          res.status(409).json({ ok: false, error: 'write_conflict' });
+          return;
+        }
+        res.status(200).json({ ok: true, item: withUrgency(result.value) });
+        return;
+      }
+
+      if (req.method === 'PATCH' && body.consultationOutcome !== undefined) {
+        if (isRetentionExpired(record)) {
+          res.status(409).json({ ok: false, error: 'already_purged' });
+          return;
+        }
+        if (body.status !== undefined || body.memo !== undefined || body.pipelineStage !== undefined
+            || (body.followUpDate !== undefined && !body.consultationOutcome?.confirm)) {
+          res.status(400).json({ ok: false, error: 'invalid_outcome' });
+          return;
+        }
+        const now = new Date();
+        const outcome = applyConsultationOutcome(record, body.consultationOutcome, body.followUpDate, now);
+        if (!outcome.ok) {
+          res.status(outcome.error === 'write_conflict' ? 409 : 400).json({ ok: false, error: outcome.error });
+          return;
+        }
+        const next = {
+          ...record,
+          ...(record.status === 'done' && !record.doneAt ? { doneAt: record.updatedAt ?? record.receivedAt } : {}),
+          consultationOutcome: outcome.value,
+          updatedAt: now.toISOString(),
+        };
+        const result = body.followUpDate === undefined
+          ? { ok: true, value: next }
+          : applyInquiryPatch(next, { followUpDate: body.followUpDate }, now);
+        if (!result.ok) {
+          res.status(result.errors.includes('inquiry_done') ? 409 : 400).json({ ok: false, errors: result.errors });
           return;
         }
         if (!await store.replaceIfCurrent(record, result.value)) {
