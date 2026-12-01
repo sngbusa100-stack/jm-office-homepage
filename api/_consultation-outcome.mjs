@@ -1,3 +1,5 @@
+import { customerDocumentConflicts, DOCUMENT_REQUEST_PLACEHOLDER, resolveOutcomeDocuments, resolveOutcomeFacts } from './_outcome-facts.mjs';
+
 export const OUTCOME_LIMITS = Object.freeze({
   customerText: 3000,
   internalPlan: 3000,
@@ -30,16 +32,29 @@ export function applyConsultationOutcome(record, input, followUpDate, now) {
   }
   const scheduledDate = record.status === 'done' ? null
     : followUpDate === undefined ? (record.followUpDate ?? null) : followUpDate;
-  if ((input.confirm && (!content.customerText || !content.internalPlan || !content.evidence
-      || (scheduledDate && !content.nextAction)))
-      || !Object.values(content).some(Boolean)
-      || (followUpDate !== undefined && !input.confirm)) {
+  const latest = previous?.current;
+  const structured = input.facts !== undefined || input.documents !== undefined || latest?.facts !== undefined;
+  if (structured) {
+    const facts = resolveOutcomeFacts(record.memos ?? [], input.facts);
+    const documents = resolveOutcomeDocuments(input.documents);
+    const documentsReady = documents?.length && documents.every((document) =>
+      document.text && !document.text.includes(DOCUMENT_REQUEST_PLACEHOLDER));
+    if (!facts || !documents || (!facts.length && !documents.length && !Object.values(content).some(Boolean))
+        || (input.confirm && (!facts.length || !documentsReady || input.reviewedDocuments !== true
+          || customerDocumentConflicts(documents, facts, latest?.facts?.filter((fact) => fact.forCustomer)).length))) {
+      return { ok: false, error: 'invalid_outcome' };
+    }
+    Object.assign(content, { facts, documents });
+  } else if (!Object.values(content).some(Boolean)
+      || (input.confirm && (!content.customerText || !content.internalPlan || !content.evidence))) {
+    return { ok: false, error: 'invalid_outcome' };
+  }
+  if ((input.confirm && scheduledDate && !content.nextAction) || (followUpDate !== undefined && !input.confirm)) {
     return { ok: false, error: 'invalid_outcome' };
   }
 
-  const latest = previous?.current;
   if (latest?.confirmedAt && input.reviewedMemoCount === latest.reviewedMemoCount
-      && Object.keys(content).every((key) => latest[key] === content[key])
+      && Object.keys(content).every((key) => JSON.stringify(latest[key]) === JSON.stringify(content[key]))
       && followUpDate === undefined) {
     return { ok: false, error: 'write_conflict' };
   }

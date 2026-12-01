@@ -659,6 +659,10 @@ th { background: var(--surface-muted); font-weight: 700; }
   margin: 12px 0 8px;
   font-weight: 600;
 }
+.admin-item .admin-check {
+  flex-direction: row;
+  align-items: flex-start;
+}
 .admin-item textarea {
   font: inherit;
   padding: 10px 12px;

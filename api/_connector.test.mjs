@@ -38,7 +38,7 @@ function stubRedis(data = new Map(), index = []) {
       if (!index.includes(cmd[3])) index.push(cmd[3]);
       result = 1;
     }
-    if (cmd[0] === 'ZRANGE') result = [...index].reverse();
+    if (cmd[0] === 'ZRANGE') result = [...index].reverse().slice(Number(cmd[2]), Number(cmd[3]) + 1);
     if (cmd[0] === 'MGET') result = cmd.slice(1).map((k) => data.get(k) ?? null);
     return result;
   }
@@ -222,6 +222,57 @@ describe('연동기 API 핸들러', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+  });
+
+  it('확정본 조회·확인은 최초 접수 수집 이후의 새 형식 확정본만 순서대로 전달한다', async () => {
+    const fresh = buildInquiryRecord(value, {}, { id: 'JM-1', now: NOW });
+    const { data, index } = stubRedis();
+    index.push(fresh.id);
+    const save = (record) => data.set(`inquiry:${fresh.id}`, JSON.stringify(record));
+    const get = async (id) => {
+      const res = mockRes();
+      await handler({ method: 'GET', headers: AUTH, query: { view: 'consultation-outcomes', id } }, res);
+      return res;
+    };
+    const patch = async (method, body) => {
+      const res = mockRes();
+      await handler({ method, headers: AUTH, body: { id: fresh.id, ...body } }, res);
+      return res;
+    };
+    const version = {
+      confirmedAt: NOW.toISOString(), facts: [{ kind: 'customer_statement', text: '진술', source: {} }],
+      documents: [{ kind: 'customer_reply', text: '확정 문서' }], nextAction: '', internalPlan: '내부 계획',
+    };
+    const withOutcome = {
+      ...fresh, consultationOutcome: {
+        current: { ...version, revision: 6, confirmedAt: undefined },
+        confirmed: [{ revision: 1 }, { ...version, revision: 3 }, { ...version, revision: 5 }],
+      },
+    };
+    save(withOutcome);
+    expect((await get()).body).toEqual({ ok: true, events: [] });
+    expect((await patch('PATCH', { action: 'ack', localCaseId: 'INQ-1' })).statusCode).toBe(200);
+    expect((await get('another-inquiry')).body.events).toEqual([]);
+    const response = await get(fresh.id);
+    expect(response.body.events.map((event) => event.revision)).toEqual([3, 5]);
+    expect(response.body.events[0]).toEqual({
+      inquiryId: fresh.id, localCaseId: 'INQ-1', revision: 3, confirmedAt: version.confirmedAt,
+      facts: version.facts, documents: version.documents, nextAction: '', followUpDate: null,
+    });
+    expect((await patch('PATCH', { action: 'ack_outcome', revision: 5 })).statusCode).toBe(409);
+    expect((await patch('DELETE', {})).statusCode).toBe(409);
+    expect((await patch('PATCH', { action: 'ack_outcome', revision: 3 })).body).toEqual({ ok: true, already: false });
+    expect((await patch('PATCH', { action: 'ack_outcome', revision: 3 })).body).toEqual({ ok: true, already: true });
+    expect((await get()).body.events.map((event) => event.revision)).toEqual([5]);
+    expect((await patch('PATCH', { action: 'ack_outcome', revision: 5 })).statusCode).toBe(200);
+    expect((await patch('DELETE', {})).statusCode).toBe(200);
+    expect((await get()).body.events).toEqual([]);
+    expect(data.get(`inquiry:${fresh.id}`)).not.toContain('확정 문서');
+
+    save({ ...withOutcome, pulledAt: NOW.toISOString(), localCaseId: 'INQ-1' });
+    expect((await patch('DELETE', { action: 'erase' })).statusCode).toBe(200);
+    expect((await get()).body.events).toEqual([]);
+    expect(data.get(`inquiry:${fresh.id}`)).not.toContain('확정 문서');
   });
 
   it('토큰이 없거나 틀리면 401 (ADMIN_TOKEN으로도 불가)', async () => {

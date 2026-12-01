@@ -3,6 +3,7 @@
 import { office } from '../data/office';
 import { SITE_URL } from './pageMeta';
 import type { DeadlineReport, UrgentReason } from '../data/deadlineReport';
+import type { OutcomeDocument, OutcomeFact } from '../../api/_outcome-facts.mjs';
 
 export interface InquiryMemo {
   at: string;
@@ -17,6 +18,8 @@ export interface OutcomeContent {
 }
 
 export interface OutcomeRevision extends OutcomeContent {
+  facts?: OutcomeFact[];
+  documents?: OutcomeDocument[];
   revision: number;
   reviewedMemoCount: number;
   draftedAt: string;
@@ -32,6 +35,9 @@ export interface ConsultationOutcome {
 }
 
 export interface OutcomePatch extends OutcomeContent {
+  facts?: OutcomeFact[];
+  documents?: OutcomeDocument[];
+  reviewedDocuments?: boolean;
   expectedRevision: number;
   reviewedMemoCount: number;
   expectedFollowUpDate?: string | null;

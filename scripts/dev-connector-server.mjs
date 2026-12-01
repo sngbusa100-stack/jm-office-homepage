@@ -68,7 +68,10 @@ const server = http.createServer(async (req, res) => {
       status(code) { this.statusCode = code; return this; },
       json(payload) { send(this.statusCode, payload); return this; },
     };
-    await handler({ method: req.method, headers: req.headers, body: raw ? JSON.parse(raw) : undefined }, fake);
+    await handler({
+      method: req.method, headers: req.headers, query: Object.fromEntries(url.searchParams),
+      body: raw ? JSON.parse(raw) : undefined,
+    }, fake);
     return;
   }
   send(404, { error: 'not_found' });

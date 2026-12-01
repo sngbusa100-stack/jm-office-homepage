@@ -259,6 +259,37 @@ describe('접수 관리 페이지', () => {
     expect(await within(item).findByText(/새 처리 메모 1건/)).toBeInTheDocument();
   });
 
+  it('통화 문장을 선택해 편집하고 검토한 문서만 확정하며 외부 생성 요청을 보내지 않는다', async () => {
+    const { user, fetchMock } = await login();
+    const item = document.getElementById(`inquiry-${ITEMS[0].id}`)!;
+    await user.click(item.querySelector('summary')!);
+    await user.type(within(item).getByLabelText('처리 메모'), '신고증 사본을 받기로 했다.');
+    await user.click(within(item).getByRole('button', { name: '메모 추가' }));
+    await user.click(within(item).getByText('상담 후 결과 작성'));
+    await user.click(within(item).getByRole('button', { name: '문장 선택' }));
+    await user.selectOptions(within(item).getByLabelText('사실 구분'), 'commitment');
+    fireEvent.change(within(item).getByLabelText('편집 내용'), { target: { value: '신고증 사본 받기' } });
+    await user.click(within(item).getByLabelText('고객용 문서에 넣기'));
+    await user.click(within(item).getByLabelText('고객 회신문'));
+    await user.click(within(item).getByRole('button', { name: '고객 회신문 초안 만들기' }));
+    expect((within(item).getByLabelText('고객 회신문 내용') as HTMLTextAreaElement).value).toContain('신고증 사본 받기');
+    await user.click(within(item).getByRole('button', { name: '새 메모 확인함' }));
+    await user.click(within(item).getByLabelText('고객용 문서에 넣기'));
+    await user.click(within(item).getByLabelText(/공식 근거와 내용을 확인했습니다/));
+    expect(within(item).getByText(/공개 선택에서 빠진 내용이 고객 회신문에 남아 있습니다/)).toBeInTheDocument();
+    expect((within(item).getByLabelText('고객 회신문 내용') as HTMLTextAreaElement).value).toContain('신고증 사본 받기');
+    expect(within(item).getByRole('button', { name: '확정 저장' })).toBeDisabled();
+    fireEvent.change(within(item).getByLabelText('고객 회신문 내용'), { target: { value: '수정한 최종 회신문' } });
+    expect(within(item).getByRole('button', { name: '확정 저장' })).toBeDisabled();
+    await user.click(within(item).getByLabelText(/공식 근거와 내용을 확인했습니다/));
+    await user.click(within(item).getByRole('button', { name: '확정 저장' }));
+    const requests = fetchMock.mock.calls.map(([, options]) => ({ method: options.method, body: JSON.parse(String(options.body ?? '{}')) }));
+    const confirmed = requests.find(({ body }) => body.consultationOutcome?.confirm)?.body.consultationOutcome;
+    expect(confirmed.facts[0]).toMatchObject({ kind: 'commitment', text: '신고증 사본 받기' });
+    expect(confirmed.documents).toEqual([{ kind: 'customer_reply', text: '수정한 최종 회신문' }]);
+    expect(requests.some(({ method, body }) => method === 'POST' && body.action)).toBe(false);
+  });
+
   it('비밀번호 입력 전에는 목록을 요청하지 않는다', () => {
     const fetchMock = stubAdminFetch();
     renderPage();
@@ -329,7 +360,7 @@ describe('접수 관리 페이지', () => {
     const { user, fetchMock } = await login();
 
     const item = screen.getByText(/JM-20260701-ZZ99/).closest('details')!;
-    expect(within(item).queryByRole('button', { name: '회신문 생성' })).toBeNull();
+    expect(within(item).queryByRole('button', { name: '상담 전 확인 질문 만들기' })).toBeNull();
     expect(within(item).queryByRole('button', { name: /수임/ })).toBeNull();
     await user.click(within(item).getByRole('button', { name: /보류\(으\)로 변경/ }));
 
@@ -357,9 +388,9 @@ describe('접수 관리 페이지', () => {
     const { user } = await login();
 
     const item = screen.getByText(/JM-20260717-AB12/).closest('details')!;
-    await user.click(within(item).getByRole('button', { name: '회신문 생성' }));
+    await user.click(within(item).getByRole('button', { name: '상담 전 확인 질문 만들기' }));
 
-    const draft = within(item).getByLabelText(/회신문 초안/) as HTMLTextAreaElement;
+    const draft = within(item).getByLabelText('상담 전 회신 초안') as HTMLTextAreaElement;
     expect(draft.value).toContain('홍길동 님');
     expect(draft.value).toContain('JM-20260717-AB12');
     expect(draft.value).toContain('혈중알코올농도');
@@ -409,9 +440,9 @@ describe('접수 관리 페이지', () => {
     };
     const { user } = await login(stubAdminFetch([record]));
     const item = document.getElementById(`inquiry-${record.id}`)!;
-    const generate = within(item).getByRole('button', { name: '회신문 생성' });
+    const generate = within(item).getByRole('button', { name: '상담 전 확인 질문 만들기' });
     await user.click(generate);
-    const draft = within(item).getByLabelText(/회신문 초안/) as HTMLTextAreaElement;
+    const draft = within(item).getByLabelText('상담 전 회신 초안') as HTMLTextAreaElement;
     expect(draft.value).toContain('판매하실 계획인가요');
     expect(draft.value.split('\n').filter((line) => /^\d+\)/.test(line))).toHaveLength(3);
 
@@ -437,9 +468,9 @@ describe('접수 관리 페이지', () => {
     };
     const { user } = await login(stubAdminFetch([visa]));
     const item = screen.getByText(/JM-20260718-VS01/).closest('details')!;
-    await user.click(within(item).getByRole('button', { name: '회신문 생성' }));
+    await user.click(within(item).getByRole('button', { name: '상담 전 확인 질문 만들기' }));
 
-    const draft = within(item).getByLabelText(/회신문 초안/) as HTMLTextAreaElement;
+    const draft = within(item).getByLabelText('상담 전 회신 초안') as HTMLTextAreaElement;
     expect(draft.value).toContain('- 체류기간 만료일: 2026-12-31');
     expect(draft.value).not.toContain('Tiếng Việt');
     // 회신문 위 내부 메모와 상담 준비 메모 양쪽에 나온다.

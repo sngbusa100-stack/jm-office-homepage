@@ -826,7 +826,7 @@ export function AdminPage() {
 
                 <div className="admin-reply">
                   <button className="button" type="button" onClick={() => handleBuildReply(item)}>
-                    회신문 생성
+                    상담 전 확인 질문 만들기
                   </button>
                   {replyDrafts[item.id] && (
                     <>
@@ -836,7 +836,7 @@ export function AdminPage() {
                         </p>
                       ))}
                       <label>
-                        회신문 초안 (확인 질문 포함)
+                        상담 전 회신 초안
                         <textarea
                           rows={12}
                           value={replyDrafts[item.id]}

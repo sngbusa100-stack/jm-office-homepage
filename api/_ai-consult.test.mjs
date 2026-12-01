@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { prepareAiConsultContext } from './_ai-consult-context.mjs';
-import { generateAiConsultDraft } from './_ai-consult.mjs';
+import { generateAiConsultDraft, validatedConsultAiText } from './_ai-consult.mjs';
 
 const inquiry = {
   id: 'JM-20261130-TST1', topic: '기타', name: '김테스트', phone: '010-0070-1234', email: 'demo@example.test',
@@ -80,5 +80,30 @@ describe('AI 상담 초안', () => {
       expect(result).toMatchObject({ source: 'fallback', reason: 'provider_unavailable' });
       expect(result.draft).toContain('정명 행정사사무소');
     }
+  });
+});
+
+describe('근거 없는 절차 불필요 단정 차단', () => {
+  const record = { id: 'JM-20261201-TEST', name: '김테스트', phone: '010-0000-1234', message: '문의' };
+
+  it.each([
+    '별도 절차 없이 바로 시작하시면 됩니다.',
+    '따로 신고하지 않으셔도 됩니다.',
+    '추가 절차 없이 진행하셔도 됩니다.',
+    '별도로 준비하실 것은 없습니다.',
+  ])('절차가 필요 없다는 단정은 거절한다: %s', (text) => {
+    expect(() => validatedConsultAiText(text, record, 350)).toThrow('invalid_model_text');
+  });
+
+  it.each([
+    '통화에서 말씀하신 내용을 정리했습니다.',
+    '자료를 받은 뒤 필요한 절차를 확인해 안내드리겠습니다.',
+    '추가로 확인할 절차를 안내드리겠습니다.',
+    '별도로 연락드리겠습니다.',
+    '빠짐없이 확인해 진행하겠습니다.',
+    '지체 없이 검토를 시작하겠습니다.',
+    '신고증 사본이 아직 없습니다.',
+  ])('정상 문장은 통과한다: %s', (text) => {
+    expect(validatedConsultAiText(text, record, 350)).toBe(text);
   });
 });
