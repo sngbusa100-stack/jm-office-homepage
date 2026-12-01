@@ -130,6 +130,9 @@ function stubAdminFetch(records: Record<string, unknown>[] = ITEMS) {
       Object.assign(base, item);
       return { ok: true, status: 200, json: async () => ({ ok: true, item }) };
     }
+    if (options.method === 'DELETE') {
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
     return { ok: false, status: 405, json: async () => ({ ok: false }) };
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -333,6 +336,21 @@ describe('접수 관리 페이지', () => {
     const patchCall = fetchMock.mock.calls.find(([, options]) => options.method === 'PATCH')!;
     expect(JSON.parse(String(patchCall[1].body))).toEqual({ id: 'JM-20260701-ZZ99', status: 'on_hold' });
     expect(await within(item).findByText(/보류$/)).toBeInTheDocument();
+  });
+
+  it('접수 삭제와 전환 퍼널 초기화는 확인을 받은 뒤 서버에 요청한다', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    const { user, fetchMock } = await login();
+    const item = screen.getByText(/JM-20260701-ZZ99/).closest('details')!;
+    await user.click(within(item).getByRole('button', { name: '접수 삭제' }));
+    expect(screen.getByText(/JM-20260701-ZZ99/)).toBeInTheDocument();
+    await user.click(within(item).getByRole('button', { name: '접수 삭제' }));
+    await waitFor(() => expect(screen.queryByText(/JM-20260701-ZZ99/)).toBeNull());
+    await user.click(screen.getByRole('button', { name: '전환 퍼널 초기화' }));
+    const deletes = fetchMock.mock.calls.filter(([, options]) => options.method === 'DELETE')
+      .map(([, options]) => JSON.parse(String(options.body)));
+    expect(deletes).toEqual([{ id: 'JM-20260701-ZZ99', permanent: true }, { action: 'reset_funnel' }]);
+    confirm.mockRestore();
   });
 
   it('회신문 생성 시 이름·접수번호·확인 질문이 채워진다', async () => {

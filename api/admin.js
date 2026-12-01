@@ -1,5 +1,6 @@
 // 접수 관리 API — 사무소 관리자 전용 (ADMIN_TOKEN Bearer 인증)
-// GET: 접수 목록(최신순) / PATCH: 상태 변경·메모 추가(파기된 접수는 상태만) / DELETE: 개인정보 파기(통계 필드만 보존)
+// GET: 접수 목록(최신순) / PATCH: 상태 변경·메모 추가(파기된 접수는 상태만)
+// DELETE: 개인정보 파기(통계 필드만 보존) · permanent면 접수 완전 삭제 · action=reset_funnel이면 전환 퍼널 초기화
 
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { loginWithPassword, validAdminSession } from './_admin-password.mjs';
@@ -167,9 +168,23 @@ export default async function handler(req, res) {
 
     if (req.method === 'PATCH' || req.method === 'DELETE') {
       const body = typeof req.body === 'object' && req.body !== null ? req.body : {};
+      if (req.method === 'DELETE' && body.action === 'reset_funnel') {
+        await createFunnelStore(cfg).reset();
+        res.status(200).json({ ok: true });
+        return;
+      }
       const id = typeof body.id === 'string' ? body.id : String(req.query?.id ?? '');
       if (!id) {
         res.status(400).json({ ok: false, error: 'id_required' });
+        return;
+      }
+      if (req.method === 'DELETE' && body.permanent === true) {
+        if (!/^JM-\d{8}-[A-Z0-9]{4}$/.test(id)) {
+          res.status(400).json({ ok: false, error: 'invalid_id' });
+          return;
+        }
+        await store.remove(id);
+        res.status(200).json({ ok: true });
         return;
       }
       if (req.method === 'PATCH' && body.action === 'retry_notification') {

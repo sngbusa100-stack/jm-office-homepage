@@ -282,6 +282,18 @@ export async function purgeInquiry(token: string, id: string): Promise<AdminResu
   return { ok: true, value: result.value.item };
 }
 
+/** 접수를 목록·통계에서 완전히 지운다(되돌릴 수 없음). */
+export async function deleteInquiry(token: string, id: string): Promise<AdminResult<true>> {
+  const result = await callAdmin<unknown>('DELETE', token, { id, permanent: true });
+  return result.ok ? { ok: true, value: true } : result;
+}
+
+/** 전환 퍼널 집계를 모두 지운다(되돌릴 수 없음). */
+export async function resetFunnel(token: string): Promise<AdminResult<true>> {
+  const result = await callAdmin<unknown>('DELETE', token, { action: 'reset_funnel' });
+  return result.ok ? { ok: true, value: true } : result;
+}
+
 export async function retryInquiryNotification(token: string, id: string): Promise<AdminResult<InquiryRecord>> {
   const result = await callAdmin<{ item: InquiryRecord }>('PATCH', token, { id, action: 'retry_notification' });
   if (!result.ok) return result;

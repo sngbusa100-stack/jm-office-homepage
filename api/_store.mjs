@@ -423,6 +423,10 @@ export function createInquiryStore(cfg, fetchImpl = fetch) {
       if (result !== 0 && result !== 1) throw new Error('invalid_cas_response');
       return result === 1;
     },
+    /** 관리자가 고른 접수를 본문·목록 인덱스에서 모두 지운다(통계에도 남지 않음, 멱등). */
+    async remove(id) {
+      await transaction(cfg, [['DEL', key(id)], ['ZREM', INDEX_KEY, id]], fetchImpl);
+    },
     /** 본문 저장 후 목록 인덱스가 빠진 경우 재등록한다(멱등). */
     async ensureIndexed(record) {
       const added = await command(

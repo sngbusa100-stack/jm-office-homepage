@@ -131,6 +131,12 @@ export function createFunnelStore(cfg, fetchImpl = fetch) {
       );
     },
 
+    /** 관리자 초기화: 보관 기간(400일) 안의 날짜별 집계를 모두 지운다. */
+    async reset(now = new Date()) {
+      const keys = recentKstDates(RETENTION_SECONDS / 86400 + 1, now).map((date) => `${PREFIX}${date}`);
+      await redisBatch(cfg, 'pipeline', [['DEL', ...keys]], fetchImpl);
+    },
+
     async summary(requestedDays = 30, now = new Date()) {
       const days = Math.max(1, Math.min(Math.floor(requestedDays) || 30, 180));
       const dates = recentKstDates(days, now);

@@ -82,7 +82,7 @@ function DailyBars({ view, event, label }: { view: FunnelView; event: string; la
   );
 }
 
-export function AdminFunnel({ funnel }: { funnel: FunnelSummary | null }) {
+export function AdminFunnel({ funnel, onReset }: { funnel: FunnelSummary | null; onReset?: () => void }) {
   const [period, setPeriod] = useState<FunnelPeriod>(30);
   const [selected, setSelected] = useState<string | null>(null);
   const view = useMemo(
@@ -98,6 +98,11 @@ export function AdminFunnel({ funnel }: { funnel: FunnelSummary | null }) {
       <p className="note">
         이름·연락처·진단 답변을 제외한 단계별 합계입니다. 칸을 누르면 분야·유입 출처·날짜별 내역이 나옵니다.
       </p>
+      {onReset && (
+        <button className="button admin-purge" type="button" onClick={onReset}>
+          전환 퍼널 초기화
+        </button>
+      )}
       <div className="admin-actions" role="group" aria-label="퍼널 기간">
         {FUNNEL_PERIODS.map((days) => (
           <button

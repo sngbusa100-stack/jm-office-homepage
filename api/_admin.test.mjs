@@ -67,13 +67,19 @@ function stubRedis(data = new Map(), index = []) {
       data.set(cmd[1], String(result));
     }
     if (cmd[0] === 'EXPIRE') result = 1;
+    if (cmd[0] === 'DEL') result = cmd.slice(1).filter((k) => data.delete(k)).length;
+    if (cmd[0] === 'ZREM') {
+      const at = index.indexOf(cmd[2]);
+      if (at >= 0) index.splice(at, 1);
+      result = at >= 0 ? 1 : 0;
+    }
     return result;
   }
 
   const fetchMock = vi.fn().mockImplementation(async (url, options) => {
     const body = JSON.parse(options.body);
     // multi-exec 트랜잭션: 명령 배열을 순서대로 반영하고 결과 배열을 돌려준다.
-    if (String(url).endsWith('/multi-exec')) {
+    if (String(url).endsWith('/multi-exec') || String(url).endsWith('/pipeline')) {
       const results = body.map((cmd) => ({ result: apply(cmd) }));
       return { ok: true, json: async () => results };
     }
@@ -95,6 +101,29 @@ describe('관리자 API 핸들러', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+  });
+
+  it('접수 완전 삭제는 본문과 목록에서 모두 지우고, 퍼널 초기화는 날짜별 집계를 지운다', async () => {
+    const id = 'JM-20261130-DEL1';
+    const item = { id, status: 'done', topic: '기타', receivedAt: '2026-11-30T00:00:00.000Z', memos: [] };
+    const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+    const { data, index } = stubRedis(new Map([
+      ['inquiry:' + id, JSON.stringify(item)],
+      ['funnel:daily:' + today, 'x'],
+      ['inquiry:JM-20261130-KEEP', JSON.stringify({ ...item, id: 'JM-20261130-KEEP' })],
+    ]), [id, 'JM-20261130-KEEP']);
+    const call = async (body) => {
+      const res = mockRes();
+      await handler({ method: 'DELETE', headers: AUTH, body }, res);
+      return res;
+    };
+    expect((await call({ id: 'bad id', permanent: true })).statusCode).toBe(400);
+    expect((await call({ id, permanent: true })).statusCode).toBe(200);
+    expect(data.has('inquiry:' + id)).toBe(false);
+    expect(index).toEqual(['JM-20261130-KEEP']);
+    expect((await call({ action: 'reset_funnel' })).statusCode).toBe(200);
+    expect(data.has('funnel:daily:' + today)).toBe(false);
+    expect(data.has('inquiry:JM-20261130-KEEP')).toBe(true);
   });
 
   it('상담 결과를 초안과 확정 이력으로 저장하고 새 메모와 동시 수정 및 파기를 구분한다', async () => {

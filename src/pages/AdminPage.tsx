@@ -6,6 +6,8 @@ import {
   loginAdmin,
   patchInquiry,
   purgeInquiry,
+  deleteInquiry,
+  resetFunnel,
   requestAiConsultDraft,
   retryInquiryNotification,
   summarizeInquiries,
@@ -440,6 +442,34 @@ export function AdminPage() {
     else setError('파기에 실패했습니다.');
   }
 
+  async function handleDelete(id: string) {
+    if (!token) return;
+    const confirmed = window.confirm(
+      `${id} 접수를 목록과 접수 통계에서 완전히 삭제합니다. 되돌릴 수 없습니다. 진행할까요?`,
+    );
+    if (!confirmed) return;
+    const result = await deleteInquiry(token, id);
+    if (result.ok) setItems((prev) => prev?.filter((item) => item.id !== id) ?? prev);
+    else setError('삭제에 실패했습니다.');
+  }
+
+  async function handleFunnelReset() {
+    if (!token) return;
+    const confirmed = window.confirm('전환 퍼널의 모든 날짜 집계를 지우고 0부터 다시 셉니다. 되돌릴 수 없습니다. 진행할까요?');
+    if (!confirmed) return;
+    const result = await resetFunnel(token);
+    if (result.ok) setFunnel((prev) => (prev ? { ...prev, rows: [] } : prev));
+    else setError('전환 퍼널 초기화에 실패했습니다.');
+  }
+
+  function renderDeleteButton(item: InquiryRecord) {
+    return (
+      <button className="button admin-purge" type="button" onClick={() => void handleDelete(item.id)}>
+        접수 삭제
+      </button>
+    );
+  }
+
   function handleBuildReply(item: InquiryRecord) {
     // 접수 답변을 채운 초안(api/_reply-draft.mjs — 로컬 대기함과 같은 초안). 자동 발송하지 않는다.
     const draft = buildReplyDraft(item);
@@ -616,6 +646,7 @@ export function AdminPage() {
                   {item.memoCount ?? 0}건 함께 파기)
                 </p>
                 {renderStatusActions(item)}
+                {renderDeleteButton(item)}
               </>
             ) : (
               <>
@@ -848,6 +879,7 @@ export function AdminPage() {
                 >
                   개인정보 파기
                 </button>
+                {renderDeleteButton(item)}
               </>
             )}
           </details>
@@ -953,7 +985,7 @@ export function AdminPage() {
         </div>
       </section>
 
-      <AdminFunnel funnel={funnel} />
+      <AdminFunnel funnel={funnel} onReset={() => void handleFunnelReset()} />
     </div>
   );
 }
