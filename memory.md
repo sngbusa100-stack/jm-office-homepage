@@ -285,3 +285,8 @@ Codex가 구현·독립 검증까지 마치고 사용량 소진으로 멈춘 작
 ## 2026-12-02 연동기 오류 지속 알림 (PC 저장소)
 
 연동기 오류 감지는 PC 쪽(`admin_appeal/connector/run_health.py`, `53aa180`)에 두었다. 이 저장소의 아침 운영 요약은 연동기 마지막 접속(GET)만 보고, ACK·상태 반영·확정본 수신 실패는 PC DB에만 있기 때문이다. 연동 계약과 이 저장소 코드는 바꾸지 않았다. 두 알림이 겹치지 않게 PC 알림은 "연동기는 도는데 계속 실패" 쪽만 맡는다.
+
+## 2026-12-02 PC·비자로 복사한 사본 대조
+
+이 저장소가 원본이고 다른 저장소에 복사해 두는 파일은 세 개다: 접수 계약(`api/_inquiry-contract.json` → PC `admin_appeal/connector/homepage_inquiry_contract.json`), PC 직접 등록 응대 견본(회신 초안·상담 메모 코드로 생성 → PC `direct_reply_templates.json`), 비자 handoff 계약(→ 비자 사이트 `src/data/visa-handoff-contract.json`). 회신 초안·상담 메모·계약을 고치면 `npm run sync:inquiry-contract`(비자는 `sync:visa-contract`)로 복사하고 그 저장소에서 커밋한다. 잊으면 `src/test/localCopies.test.ts`가 `npm run check`에서 실패한다(11-27~12-02 PC 견본이 실제로 낡아 있었음).
+
