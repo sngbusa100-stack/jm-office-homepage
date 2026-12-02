@@ -290,3 +290,7 @@ Codex가 구현·독립 검증까지 마치고 사용량 소진으로 멈춘 작
 
 이 저장소가 원본이고 다른 저장소에 복사해 두는 파일은 세 개다: 접수 계약(`api/_inquiry-contract.json` → PC `admin_appeal/connector/homepage_inquiry_contract.json`), PC 직접 등록 응대 견본(회신 초안·상담 메모 코드로 생성 → PC `direct_reply_templates.json`), 비자 handoff 계약(→ 비자 사이트 `src/data/visa-handoff-contract.json`). 회신 초안·상담 메모·계약을 고치면 `npm run sync:inquiry-contract`(비자는 `sync:visa-contract`)로 복사하고 그 저장소에서 커밋한다. 잊으면 `src/test/localCopies.test.ts`가 `npm run check`에서 실패한다(11-27~12-02 PC 견본이 실제로 낡아 있었음).
 
+## 2026-12-02 PC 관리자 화면 옛 코드 경고 (PC 저장소)
+
+PC 관리자 화면은 켤 때 읽은 코드와 응대 견본을 계속 쓴다. 이 저장소에서 `npm run sync:inquiry-contract`로 PC 사본을 바꾸면 PC 화면 맨 위에 "다시 켜 주세요" 경고가 뜬다(`caf7d7d`). 경고가 보이면 8502를 같은 옵션으로 다시 켠다.
+
