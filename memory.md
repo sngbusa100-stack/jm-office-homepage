@@ -294,3 +294,7 @@ Codex가 구현·독립 검증까지 마치고 사용량 소진으로 멈춘 작
 
 PC 관리자 화면은 켤 때 읽은 코드와 응대 견본을 계속 쓴다. 이 저장소에서 `npm run sync:inquiry-contract`로 PC 사본을 바꾸면 PC 화면 맨 위에 "다시 켜 주세요" 경고가 뜬다(`caf7d7d`). 경고가 보이면 8502를 같은 옵션으로 다시 켠다.
 
+## 2026-12-02 connector를 바꾸면 PC 왕복 시험도
+
+`api/connector.js`·`api/_store.mjs`·연동 계약·`scripts/dev-connector-server.mjs`를 바꾸면 이 저장소 `npm run check`만으로는 PC와의 어긋남을 못 잡는다. PC 저장소에서 `./venv/Scripts/python.exe -m pytest tests/test_homepage_roundtrip.py -q -p no:cacheprovider`를 함께 돌린다(이 서버를 띄워 실제 왕복, 약 1초). 시험 접수 4건의 id·성격을 바꾸면 그 시험도 고친다.
+
