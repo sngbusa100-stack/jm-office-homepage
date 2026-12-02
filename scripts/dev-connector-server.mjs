@@ -5,6 +5,7 @@
 //   python -m admin_appeal.connector.pull_inquiries --db <임시 DB 경로>
 //   ⚠ --db를 빼면 운영 DB(data/admin_appeal.db)에 시험 접수가 들어가고 91일 건은 자동 종결된다. 반드시 임시 DB를 쓴다.
 // 시험용 접수 4건(비자·음주운전·91일 지난 인허가·기한 자가 응답 영업정지)을 미리 넣는다. GET /__dump?id=… 로 저장 상태를 본다.
+// PC 저장소 tests/test_homepage_roundtrip.py가 이 서버와 시험 접수 4건으로 실제 왕복을 시험한다 — connector나 이 파일을 바꾸면 그 시험도 돌린다.
 import http from 'node:http';
 
 const port = Number(process.argv[2] ?? 3399);
