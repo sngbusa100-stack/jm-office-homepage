@@ -310,3 +310,7 @@ PC 관리자 화면은 켤 때 읽은 코드와 응대 견본을 계속 쓴다. 
 ## 2026-12-03 비자 사전진단 라벨의 원본은 계약 JSON
 
 `api/_inquiry-contract.json`의 `visaDiagnosisLabels`가 원본이다(다른 계약 키는 코드에서 JSON을 만들지만 이 키만 JSON이 원본, `src/lib/inquiryContract.ts`가 그대로 옮김). /admin(`src/data/visaDiagnosisLabels.ts`)과 PC 대기함(`format_visa_diagnosis`)이 같은 라벨을 쓴다. 비자 사이트에 문항·선택지가 늘면 `src/test/visaDiagnosisLabels.test.ts`가 빠진 라벨 목록으로 실패한다.
+
+## 2026-12-03 수임 확정 건의 클라우드 기록은 PC 버튼으로만 지워진다
+
+이 저장소의 120일 자동 파기는 '처리 완료' 건만 대상이다. 사건 전환·수임 확정 건(in_progress)은 PC 관리자 화면 '검증 백업 후 클라우드 파기'로만 지워지고, 잊으면 PC 아침 할 일 알림(`daily_todo.engagement_lines`, PC `d4d4f7e`)이 매일 접수번호를 알린다. connector의 상태·파기 규칙을 바꿀 때 이 전제를 같이 본다.
