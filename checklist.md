@@ -434,3 +434,12 @@
 - [x] `0e0b6d2`: `scripts/dev-connector-server.mjs`가 실제 `api/admin.js` 핸들러도 프로세스 안에서 부른다(ADMIN_TOKEN=dev-admin). 시험 접수 5번째 `JM-DEV-OUTCOME`(상담 메모 5문장)과 `POST /__confirm-outcome`(다음 개정을 실제 admin PATCH로 확정). 운영 API 코드는 그대로
 - [x] PC 왕복 시험 13개(8 → 13): 사건 입력 저장 → 이 저장소 상태 `in_progress`/`qualified`/`case_created`, 확정본 개정 1·2 수신·`connectorOutcomeAck`·개정 1 보존, 미수신 개정이 있으면 DELETE 409 `outcomes_pending`(백업 검증 뒤 DELETE 직전 새 개정이 확정되는 경쟁 포함) → 수신 뒤 파기 성공·멱등, 파기 뒤 이름·전화·메모·확정본 없음
 - [x] 실제 왕복에서 불일치 없음. `npm run check` 848 통과·5 건너뜀, 빌드 전 137, 사전 렌더 25·배포 산출물 검증 통과. Vercel Production Ready, 사이트 200(사이트·API 변화 없음)
+
+## 2026-12-03 왕복 시험 3단계: 비자 진단 전달·서면 생성·PC 화면 (PC 저장소 `57317ab`, 연동 파이프라인)
+
+고른 이유: 파이프라인의 첫 구간(비자 사이트 진단 → visa-handoff → 상담 접수)과 마지막 구간(확정본에서 고른 사실 → 서면)이 실제 데이터로 이어서 시험된 적이 없었다. 비자 경로는 `CONSULT_OPEN=false`라 개업 전에는 운영에서 시험할 수 없다.
+
+- [x] `947ae2d`: dev 서버가 실제 `api/visa-handoff.js`(진단 → 토큰 → consume) → `api/consult.js`로 6번째 시험 접수 `JM-DEV-HANDOFF`(e7, 베트남어)를 만든다. `CONSULT_OPEN`은 그 프로세스 안에서만. 시작 때 텔레그램·AI·운영 Redis 등 환경변수를 지우고 127.0.0.1이 아닌 fetch는 막는다(텔레그램 변수를 넣고 띄워도 발송 0, 차단을 일부러 풀면 차단 1건으로 확인). 운영 API 코드는 그대로
+- [x] PC 왕복 시험 16개: 비자 진단·접수 질문이 대기함 행까지 원문 그대로, 홈페이지 확정본에서 고른 사실만 청구서·집행정지 HWPX에, 대기함·확정본 화면이 그 데이터로 오류 0
+- [x] 실제 왕복 불일치 없음. `npm run check` 848 통과·5 건너뜀, 빌드 전 137, 사전 렌더 25·배포 산출물 검증 통과. Vercel Production Ready, 사이트 200
+- [ ] 다음 후보(개업 뒤 비자 경로가 열리면): PC 대기함에 비자 사이트 진단 답(`visaDiagnosis`)을 보여 주는 곳이 없다 — 지금은 접수 질문(`visaIntake`)만 보인다

@@ -302,3 +302,7 @@ PC 관리자 화면은 켤 때 읽은 코드와 응대 견본을 계속 쓴다. 
 ## 2026-12-03 왕복 시험 서버에 상담 확정본
 
 `scripts/dev-connector-server.mjs`는 이제 접수 5건과 실제 admin 핸들러를 쓴다. `JM-DEV-OUTCOME`이 맨 마지막에 저장되고 상담 메모가 붙으면 준비 완료다(PC 시험이 이걸 기다림). `/__confirm-outcome`은 개정마다 메모 문장을 하나씩 더 골라 내용이 다른 개정을 만든다 — 사실 문구를 고쳐 다르게 만들면 공개 선택 충돌(`invalid_outcome`)이 된다. `api/admin.js`의 상담 확정본·메모 규칙을 바꾸면 PC `tests/test_homepage_roundtrip.py`도 돌린다.
+
+## 2026-12-03 dev 연동 서버의 외부 발송 차단
+
+`scripts/dev-connector-server.mjs`는 consult·visa-handoff 핸들러까지 부르므로(시험 접수 6건, `JM-DEV-HANDOFF`는 실제 고객 경로) 시작 때 외부 서비스 환경변수를 지우고 127.0.0.1이 아닌 fetch를 막는다. 이 서버에 새 핸들러를 붙일 때 이 차단을 풀지 말 것. consult가 접수번호를 무작위로 만들어 저장 뒤 고정 id로 옮긴다.
