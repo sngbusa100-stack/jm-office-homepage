@@ -426,3 +426,11 @@
 - [x] PC `tests/test_homepage_roundtrip.py`가 이 저장소 `scripts/dev-connector-server.mjs`를 띄워 수집·계약 필드·긴급 근거·회신 초안·상담 메모·ACK·상태 반영·91일 자동 종결을 본다(8개, 약 1초). 실제 왕복에서 불일치 없음
 - [x] `49a6796`: 이 서버 파일 머리 주석에 PC 시험이 쓴다는 것. `npm run check` 848 통과·5 건너뜀, 빌드·배포 산출물 검증 통과. 사이트·API 변화 없음
 
+
+## 2026-12-03 왕복 시험 2단계: 사건 전환·상담 확정본·수임 뒤 파기 (PC 저장소 `de69907`, 연동 파이프라인)
+
+고른 이유: 12-01에 만든 상담 확정본 연동과 수임 뒤 클라우드 파기는 손으로만 왕복했고, 자동 왕복 시험은 수집·ACK·회신·91일 종결까지만 봤다. 파이프라인 뒷단(수임 → 문서)이 이 저장소 connector·admin 응답이 바뀌면 조용히 깨질 수 있었다. 다른 남은 항목은 실접수·주인님 결정·자료가 먼저다.
+
+- [x] `0e0b6d2`: `scripts/dev-connector-server.mjs`가 실제 `api/admin.js` 핸들러도 프로세스 안에서 부른다(ADMIN_TOKEN=dev-admin). 시험 접수 5번째 `JM-DEV-OUTCOME`(상담 메모 5문장)과 `POST /__confirm-outcome`(다음 개정을 실제 admin PATCH로 확정). 운영 API 코드는 그대로
+- [x] PC 왕복 시험 13개(8 → 13): 사건 입력 저장 → 이 저장소 상태 `in_progress`/`qualified`/`case_created`, 확정본 개정 1·2 수신·`connectorOutcomeAck`·개정 1 보존, 미수신 개정이 있으면 DELETE 409 `outcomes_pending`(백업 검증 뒤 DELETE 직전 새 개정이 확정되는 경쟁 포함) → 수신 뒤 파기 성공·멱등, 파기 뒤 이름·전화·메모·확정본 없음
+- [x] 실제 왕복에서 불일치 없음. `npm run check` 848 통과·5 건너뜀, 빌드 전 137, 사전 렌더 25·배포 산출물 검증 통과. Vercel Production Ready, 사이트 200(사이트·API 변화 없음)

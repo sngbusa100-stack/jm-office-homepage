@@ -298,3 +298,7 @@ PC 관리자 화면은 켤 때 읽은 코드와 응대 견본을 계속 쓴다. 
 
 `api/connector.js`·`api/_store.mjs`·연동 계약·`scripts/dev-connector-server.mjs`를 바꾸면 이 저장소 `npm run check`만으로는 PC와의 어긋남을 못 잡는다. PC 저장소에서 `./venv/Scripts/python.exe -m pytest tests/test_homepage_roundtrip.py -q -p no:cacheprovider`를 함께 돌린다(이 서버를 띄워 실제 왕복, 약 1초). 시험 접수 4건의 id·성격을 바꾸면 그 시험도 고친다.
 
+
+## 2026-12-03 왕복 시험 서버에 상담 확정본
+
+`scripts/dev-connector-server.mjs`는 이제 접수 5건과 실제 admin 핸들러를 쓴다. `JM-DEV-OUTCOME`이 맨 마지막에 저장되고 상담 메모가 붙으면 준비 완료다(PC 시험이 이걸 기다림). `/__confirm-outcome`은 개정마다 메모 문장을 하나씩 더 골라 내용이 다른 개정을 만든다 — 사실 문구를 고쳐 다르게 만들면 공개 선택 충돌(`invalid_outcome`)이 된다. `api/admin.js`의 상담 확정본·메모 규칙을 바꾸면 PC `tests/test_homepage_roundtrip.py`도 돌린다.
