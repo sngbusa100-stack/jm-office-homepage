@@ -5,11 +5,14 @@
 // 로컬 행정심판 시스템에서: CONNECTOR_BASE_URL=http://127.0.0.1:3399/api/connector CONNECTOR_TOKEN=dev-connector
 //   python -m admin_appeal.connector.pull_inquiries --db <임시 DB 경로>
 //   ⚠ --db를 빼면 운영 DB(data/admin_appeal.db)에 시험 접수가 들어가고 91일 건은 자동 종결된다. 반드시 임시 DB를 쓴다.
-// 시험용 접수 5건(비자·음주운전·91일 지난 인허가·기한 자가 응답 영업정지·상담 메모가 붙은 음주운전 JM-DEV-OUTCOME)을 미리 넣는다.
-// 마지막에 저장되는 접수는 JM-DEV-OUTCOME(상담 메모 붙임까지 끝나야 준비 완료). GET /__dump?id=… 로 저장 상태를 본다.
+// 시험용 접수 6건(비자·음주운전·91일 지난 인허가·기한 자가 응답 영업정지·실제 visa-handoff→consult 경로로 만든 비자 진단 첨부 JM-DEV-HANDOFF·
+//   상담 메모가 붙은 음주운전 JM-DEV-OUTCOME)을 미리 넣는다.
+// 마지막에 저장되는 접수는 JM-DEV-OUTCOME(상담 메모 붙임까지 끝나야 준비 완료 — 나머지 5건은 그 앞에 모두 저장된다).
+// 외부 발송 금지: 시작할 때 텔레그램·AI·Turnstile·운영 Redis 환경변수를 지우고, 127.0.0.1이 아닌 주소로 나가는 fetch는 막는다(준비 완료 로그에 차단 건수).
+// CONSULT_OPEN='true'는 이 프로세스 안에서만 켠다(consult·visa-handoff 핸들러를 쓰기 위함). GET /__dump?id=… 로 저장 상태를 본다.
 // POST /__confirm-outcome?id=… : 그 접수의 다음 상담 확정본 개정을 실제 admin 핸들러(PATCH consultationOutcome, confirm)로 확정하고
 //   {ok, revision}을 돌려준다. 호출할 때마다 문구가 달라져 새 개정이 된다. connector는 접수가 pull(ACK)된 뒤에야 확정본을 내보내므로 시작 때는 만들지 않는다.
-// PC 저장소 tests/test_homepage_roundtrip.py가 이 서버와 시험 접수 5건으로 실제 왕복(수집·ACK·상태·확정본·사건 전환·파기)을 시험한다 — connector·admin이나 이 파일을 바꾸면 그 시험도 돌린다.
+// PC 저장소 tests/test_homepage_roundtrip.py가 이 서버와 시험 접수 6건으로 실제 왕복(수집·ACK·상태·확정본·사건 전환·파기)을 시험한다 — connector·admin이나 이 파일을 바꾸면 그 시험도 돌린다.
 import http from 'node:http';
 
 const port = Number(process.argv[2] ?? 3399);
@@ -26,7 +29,14 @@ function apply(cmd) {
       return 1;
     }
     case 'GET': return data.get(args[0]) ?? null;
-    case 'SET': data.set(args[0], args[1]); return 'OK';
+    case 'SET': { // SET key value [NX] [EX n] — 만료(EX)는 시험 시간 안이라 무시한다
+      if (args.includes('NX') && data.has(args[0])) return null;
+      data.set(args[0], args[1]);
+      return 'OK';
+    }
+    case 'GETDEL': { const value = data.get(args[0]) ?? null; data.delete(args[0]); return value; }
+    case 'DEL': return data.delete(args[0]) ? 1 : 0;
+    case 'ZREM': return index.delete(args[1]) ? 1 : 0; // [key, member]
     case 'MGET': return args.map((key) => data.get(key) ?? null);
     case 'ZADD': index.set(args[2], Number(args[1])); return 1; // [key, score, member]
     case 'ZRANGE': {
@@ -132,12 +142,31 @@ const server = http.createServer(async (req, res) => {
   send(404, { error: 'not_found' });
 });
 
+// 외부 서비스 환경변수를 모두 지운다(빈 값이 아니라 삭제). 셸에 운영 값이 남아 있어도 텔레그램·AI·운영 Redis로 가지 않게 한다.
+for (const name of Object.keys(process.env)) {
+  if (/TELEGRAM|GEMINI|OPENAI|ANTHROPIC|TURNSTILE|CAPTCHA|UPSTASH|^KV_|^VERCEL|CONSULT_AI|CONSULT_OUTCOME|CRON_SECRET|RATE_LIMIT_SECRET|ALLOWED_ORIGINS/i.test(name)) delete process.env[name];
+}
+// 그래도 새는 길이 있을까 봐 마지막 방어선: 127.0.0.1이 아닌 주소로 나가는 fetch는 오류로 막고 센다(핸들러는 오류를 삼키므로 건수로 확인한다).
+const realFetch = globalThis.fetch;
+const blockedFetches = [];
+globalThis.fetch = (input, init) => {
+  const target = String(input?.url ?? input);
+  if (new URL(target).hostname !== '127.0.0.1') {
+    blockedFetches.push(target);
+    console.error(`[dev-connector] 외부 fetch 차단: ${target}`);
+    return Promise.reject(new Error(`dev 서버는 외부 주소로 나가지 않는다: ${target}`));
+  }
+  return realFetch(input, init);
+};
 process.env.KV_REST_API_URL = `http://127.0.0.1:${port}/redis`;
 process.env.KV_REST_API_TOKEN = 'dev-redis';
 process.env.CONNECTOR_TOKEN = 'dev-connector';
 process.env.ADMIN_TOKEN = 'dev-admin';
+process.env.CONSULT_OPEN = 'true'; // consult·visa-handoff는 개업 전이면 503이라 이 프로세스 안에서만 연다
 const { default: connectorHandler } = await import('../api/connector.js');
 const { default: adminHandler } = await import('../api/admin.js');
+const { default: consultHandler } = await import('../api/consult.js');
+const { default: visaHandoffHandler } = await import('../api/visa-handoff.js');
 const { buildOutcomeDocument, memoSentences } = await import('../api/_outcome-facts.mjs');
 const { buildInquiryRecord, createInquiryStore, redisConfig } = await import('../api/_store.mjs');
 
@@ -160,6 +189,28 @@ await store.save(buildInquiryRecord({
 await store.save(buildInquiryRecord({
   name: '이급함(시험)', phone: '010-0000-0004', topic: '영업정지 · 행정심판', message: '사전통지 받음', deadlineReport: 'unknown',
 }, {}, { id: 'JM-DEV-DEADLINE', now: new Date(Date.now() - 30 * 60 * 60 * 1000) }));
+// 비자 진단 전달 시험: 고객 경로 그대로 실제 핸들러만 쓴다.
+//   visa-handoff(진단 답 → 토큰) → visa-handoff action:'consume'(상담 신청서가 토큰으로 진단을 받음) → consult(진단을 붙인 접수).
+// consult는 접수번호를 무작위로 만들고 외부에서 정할 길이 없어, 저장된 뒤 같은 내용을 JM-DEV-HANDOFF로 옮긴다(핸들러를 안 고치는 가장 간단한 방법).
+const customerRequest = (body) => ({
+  method: 'POST', headers: { origin: 'https://visa.jungmyungoffice.com', 'x-forwarded-for': '127.0.0.1' }, query: {}, body,
+});
+const handoff = await callHandler(visaHandoffHandler, customerRequest({
+  schemaVersion: 1, visaSlug: 'e7', language: 'vi', consent: true,
+  answers: { stayStatus: 'near-expiry', stayHistory: 'none', e7Occupation: 'confirmed', e7Contract: 'partial', e7Wage: 'meets' },
+}));
+if (handoff.status !== 201) throw new Error(`시험 비자 진단 전달 실패: ${JSON.stringify(handoff.payload)}`);
+const consumed = await callHandler(visaHandoffHandler, customerRequest({ action: 'consume', token: handoff.payload.token }));
+if (consumed.status !== 200) throw new Error(`시험 비자 진단 토큰 사용 실패: ${JSON.stringify(consumed.payload)}`);
+const consult = await callHandler(consultHandler, customerRequest({
+  name: '쩐(시험)', phone: '010-0000-0006', topic: '출입국 · 비자', message: '근로계약 갱신 때문에 체류기간 연장이 궁금합니다.', consent: true,
+  visaDiagnosis: consumed.payload.visaDiagnosis, sourcePath: '/result?visa=e7', attribution: { source: 'jm_visa_precheck' },
+  visaIntake: { requester: 'self', currentStatus: 'work', goal: 'extend', stage: 'not-applied', language: 'vi' },
+}));
+if (consult.status !== 200 || !consult.payload.ok) throw new Error(`시험 비자 상담 접수 실패: ${JSON.stringify(consult.payload)}`);
+const handoffRecord = await store.get(consult.payload.id);
+await store.remove(consult.payload.id);
+await store.save({ ...handoffRecord, id: 'JM-DEV-HANDOFF' });
 // 상담 확정본 시험용: 문장 5개인 상담 메모를(개정마다 사실을 하나씩 더 고른다) 실제 admin 핸들러로 붙인다(맨 마지막 저장).
 await store.save(buildInquiryRecord({
   name: '박확정(시험)', phone: '010-0000-0005', topic: '음주운전 면허 구제', message: '면허 취소 통지를 받았고 상담을 마쳤습니다.',
@@ -173,4 +224,4 @@ const memoResult = await callAdmin('PATCH', {
   ].join('\n'),
 });
 if (memoResult.status !== 200) throw new Error(`시험 상담 메모 저장 실패: ${JSON.stringify(memoResult.payload)}`);
-console.log(`[dev-connector] http://127.0.0.1:${port}/api/connector (token dev-connector) — 시험 접수 5건 준비`);
+console.log(`[dev-connector] http://127.0.0.1:${port}/api/connector (token dev-connector) — 시험 접수 6건 준비, 외부 fetch 차단 ${blockedFetches.length}건`);
