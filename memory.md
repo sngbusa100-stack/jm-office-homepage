@@ -306,3 +306,7 @@ PC 관리자 화면은 켤 때 읽은 코드와 응대 견본을 계속 쓴다. 
 ## 2026-12-03 dev 연동 서버의 외부 발송 차단
 
 `scripts/dev-connector-server.mjs`는 consult·visa-handoff 핸들러까지 부르므로(시험 접수 6건, `JM-DEV-HANDOFF`는 실제 고객 경로) 시작 때 외부 서비스 환경변수를 지우고 127.0.0.1이 아닌 fetch를 막는다. 이 서버에 새 핸들러를 붙일 때 이 차단을 풀지 말 것. consult가 접수번호를 무작위로 만들어 저장 뒤 고정 id로 옮긴다.
+
+## 2026-12-03 비자 사전진단 라벨의 원본은 계약 JSON
+
+`api/_inquiry-contract.json`의 `visaDiagnosisLabels`가 원본이다(다른 계약 키는 코드에서 JSON을 만들지만 이 키만 JSON이 원본, `src/lib/inquiryContract.ts`가 그대로 옮김). /admin(`src/data/visaDiagnosisLabels.ts`)과 PC 대기함(`format_visa_diagnosis`)이 같은 라벨을 쓴다. 비자 사이트에 문항·선택지가 늘면 `src/test/visaDiagnosisLabels.test.ts`가 빠진 라벨 목록으로 실패한다.

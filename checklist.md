@@ -442,4 +442,13 @@
 - [x] `947ae2d`: dev 서버가 실제 `api/visa-handoff.js`(진단 → 토큰 → consume) → `api/consult.js`로 6번째 시험 접수 `JM-DEV-HANDOFF`(e7, 베트남어)를 만든다. `CONSULT_OPEN`은 그 프로세스 안에서만. 시작 때 텔레그램·AI·운영 Redis 등 환경변수를 지우고 127.0.0.1이 아닌 fetch는 막는다(텔레그램 변수를 넣고 띄워도 발송 0, 차단을 일부러 풀면 차단 1건으로 확인). 운영 API 코드는 그대로
 - [x] PC 왕복 시험 16개: 비자 진단·접수 질문이 대기함 행까지 원문 그대로, 홈페이지 확정본에서 고른 사실만 청구서·집행정지 HWPX에, 대기함·확정본 화면이 그 데이터로 오류 0
 - [x] 실제 왕복 불일치 없음. `npm run check` 848 통과·5 건너뜀, 빌드 전 137, 사전 렌더 25·배포 산출물 검증 통과. Vercel Production Ready, 사이트 200
-- [ ] 다음 후보(개업 뒤 비자 경로가 열리면): PC 대기함에 비자 사이트 진단 답(`visaDiagnosis`)을 보여 주는 곳이 없다 — 지금은 접수 질문(`visaIntake`)만 보인다
+- [x] 다음 후보(PC 대기함에 비자 사이트 진단 답 표시) — 아래 12-03 묶음 6에서 함
+
+## 2026-12-03 PC 대기함에 비자 사전진단 답 표시 (PC 저장소 `cae2506`, 연동 파이프라인)
+
+고른 이유: 비자 사이트 진단 답(`visaDiagnosis`)은 PC 대기함 행까지 원문 그대로 오지만 PC 화면에는 보이지 않았다(묶음 5에서 발견). 홈페이지 /admin은 한국어 라벨로 보여 준다. 개업 뒤 비자 경로가 열리면 사무실에서 바로 필요하다.
+
+- [x] `6e760bd`: 관리자용 라벨(문항 25·답 37, 글자 그대로 — 옛 표와 기계 대조 일치)을 `src/data/visaDiagnosisLabels.ts`에서 `api/_inquiry-contract.json` `visaDiagnosisLabels`로 옮겨 원본을 하나로. /admin은 계약에서 읽는다. 비자 계약의 모든 문항·선택지에 라벨이 있는지 시험(빠진 것 없음). schemaVersion 그대로
+- [x] `npm run sync:inquiry-contract`로 PC 사본 갱신(응대 견본 변화 없음, 비자 사이트 사본 무관)
+- [x] `npm run check` 849 통과·5 건너뜀, 빌드 전 137, 사전 렌더 25·배포 산출물 검증 통과. /admin 코드 약 4.7KB 늘어남. Vercel Production Ready, 사이트·/admin 200, 운영 /admin 코드에 라벨 포함 확인
+- [x] 라벨을 고칠 때: 계약 JSON을 직접 고치고 `npm run sync:inquiry-contract` → PC 저장소 커밋 → 8502 재시작
