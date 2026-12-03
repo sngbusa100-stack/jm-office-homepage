@@ -116,6 +116,68 @@ describe('운영 요약 집계', () => {
   });
 });
 
+describe('재연락 예정', () => {
+  const fu = (id, followUpDate, o = {}) => inquiry(id, { status: 'in_progress', followUpDate, ...o });
+
+  it('오늘·밀린·내일·done·파기·날짜 없음을 구분해 센다', () => {
+    // NOW = KST 2026-10-20
+    const s = summarizeInquiries(
+      [
+        fu('JM-TODAY', '2026-10-20'),
+        fu('JM-OLD2', '2026-10-10'),
+        fu('JM-OLD1', '2026-10-05'),
+        fu('JM-TOMORROW', '2026-10-21'),
+        fu('JM-DONE', '2026-10-01', { status: 'done' }),
+        { ...fu('JM-PURGED', '2026-10-01'), purged: true },
+        inquiry('JM-NONE'),
+      ],
+      { now: NOW },
+    );
+    expect(s.followUpToday).toEqual(['JM-TODAY']);
+    expect(s.followUpOverdue).toEqual([
+      { id: 'JM-OLD1', date: '2026-10-05' },
+      { id: 'JM-OLD2', date: '2026-10-10' },
+    ]);
+  });
+
+  it('오늘은 한국 날짜 기준이다(UTC 12-02 15:30은 KST 12-03 00:30)', () => {
+    const now = new Date('2026-12-02T15:30:00.000Z');
+    const s = summarizeInquiries([fu('JM-A', '2026-12-03'), fu('JM-B', '2026-12-02')], { now });
+    expect(s.followUpToday).toEqual(['JM-A']);
+    expect(s.followUpOverdue).toEqual([{ id: 'JM-B', date: '2026-12-02' }]);
+  });
+
+  it('0건이면 한 줄만 적고 이상 없음을 유지한다', () => {
+    const text = formatDailySummary(summarizeInquiries([], { now: NOW }), BASE_CTX);
+    expect(text).toContain('· 재연락 오늘 0건');
+    expect(text).not.toContain('재연락:');
+    expect(text.split('\n')[0]).toContain('이상 없음');
+  });
+
+  it('오늘 건은 이상 없음을 유지하고, 밀린 건은 확인 필요에 더한다', () => {
+    const today = formatDailySummary(summarizeInquiries([fu('JM-T', '2026-10-20')], { now: NOW }), BASE_CTX);
+    expect(today).toContain('· 재연락 오늘 1건');
+    expect(today).toContain('  재연락: JM-T');
+    expect(today.split('\n')[0]).toContain('이상 없음');
+
+    const items = [fu('JM-T', '2026-10-20'), fu('JM-O1', '2026-10-01'), fu('JM-O2', '2026-10-05'), fu('JM-O3', '2026-10-06')];
+    const text = formatDailySummary(summarizeInquiries(items, { now: NOW }), BASE_CTX);
+    expect(text.split('\n')[0]).toContain('확인 필요 3건');
+    expect(text).toContain('⚠️ 재연락 오늘 1건 · 밀린 3건');
+    expect(text).toContain('  재연락: JM-O1(밀림 10/1), JM-O2(밀림 10/5), JM-O3(밀림 10/6) 외 1건');
+  });
+
+  it('이름·연락처·내용은 재연락 줄에도 넣지 않는다', () => {
+    const text = formatDailySummary(
+      summarizeInquiries([fu('JM-O', '2026-10-01'), fu('JM-T', '2026-10-20')], { now: NOW }),
+      BASE_CTX,
+    );
+    for (const secret of ['홍길동', '010-1234-5678', '면허가 취소됐습니다']) {
+      expect(text).not.toContain(secret);
+    }
+  });
+});
+
 describe('운영 요약 문구', () => {
   it('이상이 없으면 첫 줄에 이상 없음을 적는다', () => {
     const text = formatDailySummary(summarizeInquiries([], { now: NOW }), BASE_CTX);
