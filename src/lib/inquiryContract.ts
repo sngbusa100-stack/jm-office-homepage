@@ -2,6 +2,7 @@
 // 이 모듈은 테스트(src/test/inquiryContract.test.ts)가 api/_inquiry-contract.json을 만들고 대조할 때만 쓴다.
 // 앱 화면 번들에는 들어가지 않는다(서버 모듈을 가져오기 때문).
 import { VISA_INTAKE_LABELS } from '../data/visaIntake';
+import current from '../../api/_inquiry-contract.json';
 import { DEADLINE_REPORT_OPTIONS, DEADLINE_REPORT_QUESTION, URGENT_REASON_LABELS } from '../data/deadlineReport';
 // @ts-expect-error — 서버 모듈(.mjs)은 타입 선언이 없다.
 import { buildInquiryRecord, CONNECTOR_STATUS_RULES, SCHEMA_VERSION } from '../../api/_store.mjs';
@@ -61,6 +62,8 @@ export function buildInquiryContract() {
     //  consultBrief: 상담 준비 메모 { title, lines }[] | null — api/_consult-brief.mjs).
     connectorGetExtras: ['replyDraft', 'urgentReasons', 'consultBrief'],
     visaIntakeLabels,
+    // 비자 사전진단 문항·답 라벨(관리자용). 원본은 계약 JSON 자체다. src/data/visaDiagnosisLabels.ts가 읽는다.
+    visaDiagnosisLabels: current.visaDiagnosisLabels,
     deadlineReportLabels: {
       question: DEADLINE_REPORT_QUESTION,
       options: Object.fromEntries(DEADLINE_REPORT_OPTIONS.map((o) => [o.value, o.label])),

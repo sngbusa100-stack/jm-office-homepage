@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { buildInquiryContract } from '../lib/inquiryContract';
 import { describeVisaDiagnosisAnswer } from '../data/visaDiagnosisLabels';
 
 describe('관리자용 비자 진단 문항 표시', () => {
@@ -13,5 +16,25 @@ describe('관리자용 비자 진단 문항 표시', () => {
       question: 'futureQuestion',
       answer: 'futureAnswer',
     });
+  });
+});
+
+describe('비자 진단 문항·답 라벨 완전성 (api/_visa-handoff-contract.json 대조)', () => {
+  const handoff = JSON.parse(
+    readFileSync(join(__dirname, '../../api/_visa-handoff-contract.json'), 'utf8'),
+  ) as { questions: Record<string, Record<string, string[]>> };
+  const labels = buildInquiryContract().visaDiagnosisLabels;
+
+  it('모든 비자 문항 ID와 선택지 값에 관리자용 라벨이 있다(빠진 목록을 그대로 보여 준다)', () => {
+    const missing: string[] = [];
+    for (const [visa, questions] of Object.entries(handoff.questions)) {
+      for (const [questionId, values] of Object.entries(questions)) {
+        if (!labels.questions[questionId as keyof typeof labels.questions]) missing.push(`${visa}.${questionId} (문항)`);
+        for (const value of values) {
+          if (!labels.answers[value as keyof typeof labels.answers]) missing.push(`${visa}.${questionId}=${value} (답)`);
+        }
+      }
+    }
+    expect(missing).toEqual([]);
   });
 });
