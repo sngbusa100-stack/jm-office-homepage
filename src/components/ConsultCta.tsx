@@ -10,7 +10,7 @@ export function ConsultCta({
     <aside className="consult-cta card">
       <p>{message}</p>
       <div className="button-row">
-        <Link className="button button--accent" to="/check">셀프 진단 시작 →</Link>
+        <Link className="button button--accent" to="/check">셀프 진단 시작</Link>
         <IntakeLinks />
       </div>
     </aside>

@@ -21,7 +21,6 @@ export function AboutPage() {
       <div className="about__grid">
         <ProfileCard profile={profile} />
         <section className="greeting__letter" aria-labelledby="about-greeting">
-          <p className="eyebrow">대표 인사말</p>
           <h2 id="about-greeting">{profile.greetingTitle}</h2>
           {profile.greeting.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
           {profile.name && (
@@ -42,7 +41,7 @@ export function AboutPage() {
         <OfficeLocation />
         <OfficeVisitFacts />
         <div className="button-row"><IntakeLinks /></div>
-        <Link className="text-link" to="/location">오시는 길 자세히 보기 →</Link>
+        <Link className="text-link" to="/location">오시는 길 자세히 보기</Link>
       </section>
     </div>
   );

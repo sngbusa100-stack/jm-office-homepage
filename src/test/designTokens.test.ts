@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 function luminance(hex: string): number {
@@ -45,5 +45,44 @@ describe('디자인 토큰 접근성', () => {
     const css = readFileSync(join(__dirname, '../styles/app.css'), 'utf8');
     expect(css).toMatch(/body\s*\{[^}]*font-size:\s*var\(--fs-base\)/);
     expect(css).toMatch(/body\s*\{[^}]*line-height:\s*var\(--lh-body\)/);
+  });
+});
+
+function tsxSources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return tsxSources(path);
+    return /\.tsx$/.test(entry.name) && !/\.test\./.test(entry.name) ? [path] : [];
+  });
+}
+
+describe('AI 티 방지 (docs/2026-12-04-ai-look-cleanup-plan.md)', () => {
+  const files = ['../pages', '../components'].flatMap((dir) => tsxSources(join(__dirname, dir)));
+  const sources = files.map((path) => readFileSync(path, 'utf8'));
+  const css = readFileSync(join(__dirname, '../styles/app.css'), 'utf8');
+
+  it('제목 위 작은 머리말(eyebrow)은 2곳까지만 쓴다', () => {
+    const count = sources.reduce((sum, src) => sum + (src.match(/className="eyebrow"/g)?.length ?? 0), 0);
+    expect(count, '머리말은 업무 상세·사무소 소개 2곳만').toBeLessThanOrEqual(2);
+  });
+
+  it('화면 글에 → 를 쓰지 않는다(주석 제외)', () => {
+    const lines = sources.flatMap((src) => src.split('\n'))
+      .filter((line) => line.includes('→') && !/^(\/\/|\*|\/\*|\{\/\*)/.test(line.trim()));
+    expect(lines, '링크는 밑줄과 버튼 모양으로 알린다').toEqual([]);
+  });
+
+  it('CSS에 그라데이션이 없다', () => {
+    expect(css).not.toContain('gradient(');
+  });
+
+  it('왼쪽 세로줄은 진단 단계(.level-*)에만 쓴다', () => {
+    const lines = css.split('\n').filter((line) => /border-left:\s*[34]px/.test(line));
+    for (const line of lines) expect(line.trim(), '의미 없는 세로줄').toMatch(/^\.level-/);
+  });
+
+  it('업무분야 카드 번호와 장식 원이 없다', () => {
+    expect(css).not.toContain('service-card__number');
+    expect(css).not.toContain('.service-card::after');
   });
 });

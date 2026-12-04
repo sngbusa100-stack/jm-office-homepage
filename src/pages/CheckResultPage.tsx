@@ -20,7 +20,7 @@ export function CheckResultPage() {
       <div className="page-shell section narrow-page">
         <h1>진단 결과</h1>
         <p>{canResume ? '아직 답하지 않은 질문이 있어요. 이어서 답해 주세요.' : '진단을 먼저 진행해 주세요.'}</p>
-        <Link className="button button--primary" to={`/check/${definition.domain}`}>{canResume ? '이어서 답하기' : '진단 시작'} →</Link>
+        <Link className="button button--primary" to={`/check/${definition.domain}`}>{canResume ? '이어서 답하기' : '진단 시작'}</Link>
       </div>
     );
   }
@@ -85,7 +85,7 @@ export function CheckResultPage() {
 
       <div className="button-row">
         <Link className="button button--accent" to={`/consult?topic=${diagnosisTopicSlug(definition.domain, answers)}`} onClick={saveDiagnosisForConsult}>
-          상담 안내 보기 →
+          상담 안내 보기
         </Link>
       </div>
     </div>

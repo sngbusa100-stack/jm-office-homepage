@@ -22,7 +22,7 @@ export function VisaCheckCard({ headingLevel }: { headingLevel: 'h2' | 'h3' }) {
       <p>{VISA_PURPOSES}</p>
       <p className="note" lang="mul">{VISA_LANGUAGES}</p>
       <p className="note">6개 비자 · 5개 언어 · 정명 비자 진단센터(별도 사이트)</p>
-      <a className="button button--primary" href={href}>비자 진단 열기 →</a>
+      <a className="button button--primary" href={href}>비자 진단 열기</a>
     </article>
   );
 }

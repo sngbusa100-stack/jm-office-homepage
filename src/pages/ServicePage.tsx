@@ -36,7 +36,7 @@ function ServiceActions({
     <div className={`service-actions service-actions--${location}`} aria-label="다음 단계">
       {service.checkDomain ? (
         <Link className="button button--accent" to={`/check/${service.checkDomain}`} onClick={track}>
-          내 상황 셀프 진단하기 →
+          내 상황 셀프 진단하기
         </Link>
       ) : service.externalLink ? (
         <a
@@ -44,11 +44,11 @@ function ServiceActions({
           href={attributedExternalUrl(service.externalLink.url, 'jm_main', attribution)}
           onClick={track}
         >
-          {service.externalLink.label} →
+          {service.externalLink.label}
         </a>
       ) : (
         <a className="button button--accent" href="#preparation-review" onClick={track}>
-          상담 전 확인 목록 보기 →
+          상담 전 확인 목록 보기
         </a>
       )}
       {location === 'bottom' && (
@@ -105,7 +105,6 @@ export function ServicePage() {
 
       <section aria-labelledby="quick-checks">
         <div className="section-heading">
-          <p className="eyebrow">조회</p>
           <h2 id="quick-checks">먼저 확인할 항목</h2>
           <p>내 문서와 현재 단계를 아래 항목에 대입해 보면 다음 행동을 고르기 쉬워집니다.</p>
         </div>
@@ -154,7 +153,6 @@ export function ServicePage() {
 
       <section id="preparation-review" aria-labelledby="preparation-review-heading">
         <div className="section-heading">
-          <p className="eyebrow">준비 구분</p>
           <h2 id="preparation-review-heading">직접 준비와 검토가 필요한 부분</h2>
         </div>
         <div className="grid-2 preparation-grid">
@@ -179,7 +177,7 @@ export function ServicePage() {
                 href={attributedExternalUrl(link.url, 'jm_main', attribution)}
                 key={link.url}
               >
-                {link.label} <span aria-hidden="true">→</span>
+                {link.label}
               </a>
             ))}
           </div>
@@ -203,12 +201,11 @@ export function ServicePage() {
       <section className="card service-rep" aria-label="담당 행정사">
         <RepresentativeBadge profile={profile} lazy>
           <p className="service-rep__line">{profile.strengths[0].title} {profile.strengths[0].detail}</p>
-          <Link className="text-link" to="/about">사무소 소개 보기 →</Link>
+          <Link className="text-link" to="/about">사무소 소개 보기</Link>
         </RepresentativeBadge>
       </section>
 
       <aside className="card service-next-step" aria-labelledby="next-step">
-        <p className="eyebrow">다음 단계</p>
         <h2 id="next-step">설명을 확인했다면 내 상황으로 좁혀 보세요</h2>
         <p>진단은 가능성과 준비 항목을 정리하는 도구이며, 결과를 보장하지 않습니다. 기한이 임박했거나 문서 종류가 불명확하면 상담 단계로 바로 이동할 수 있습니다.</p>
         <ServiceActions service={service} location="bottom" attribution={attribution} />

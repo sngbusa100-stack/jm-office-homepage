@@ -64,6 +64,7 @@ npm run check    # 형식 검사 + 시험 + 빌드 + 배포본 검사. 고친 �
 | 사무소 정보·개업 상태 | `src/data/office.json` 하나. `npm run go-live:check`로 확인 |
 | 외부 자원(스크립트·글꼴·지도) 넣기 | `vercel.json`의 `Content-Security-Policy` 값도 함께 |
 | 쓰면 안 되는 표현 목록 | `scripts/forbidden-phrases.mjs` |
+| 쓰면 안 되는 디자인(AI 티) | `src/test/designTokens.test.ts`의 'AI 티 방지', 근거 `docs/2026-12-04-ai-look-cleanup-plan.md` |
 
 직접 고치지 않는 파일: `api/_check-levels.mjs`, `api/_reply-labels.mjs`, `api/_inquiry-contract.json`(위 명령으로 다시 만든다).
 

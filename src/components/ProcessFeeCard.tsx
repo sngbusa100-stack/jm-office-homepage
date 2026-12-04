@@ -13,7 +13,7 @@ export function ProcessFeeCard() {
         <h3>{processGuide.headline}</h3>
         <p>{processGuide.summary}</p>
       </div>
-      <Link className="button button--primary" to="/process">의뢰 절차와 보수 보기 →</Link>
+      <Link className="button button--primary" to="/process">의뢰 절차와 보수 보기</Link>
     </div>
   );
 }

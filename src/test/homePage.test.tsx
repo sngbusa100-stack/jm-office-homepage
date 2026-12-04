@@ -229,14 +229,14 @@ describe('홈 첫 화면 — 사무소와 대표 행정사 소개', () => {
     renderAt('/');
     const section = screen.getByRole('region', { name: '진행 절차' });
     expect(within(section).getByRole('heading', { level: 3, name: '의뢰 절차와 보수 안내' })).toBeInTheDocument();
-    expect(within(section).getByRole('link', { name: '의뢰 절차와 보수 보기 →' })).toHaveAttribute('href', '/process');
+    expect(within(section).getByRole('link', { name: '의뢰 절차와 보수 보기' })).toHaveAttribute('href', '/process');
     expect(within(screen.getByRole('contentinfo')).queryByRole('link', { name: /의뢰 절차/ })).toBeNull();
   });
 
   it('업무 상세 화면 진행 절차 아래에도 같은 안내 상자가 있다', () => {
     renderAt('/services/dui');
     const section = screen.getByRole('region', { name: '진행 절차' });
-    expect(within(section).getByRole('link', { name: '의뢰 절차와 보수 보기 →' })).toHaveAttribute('href', '/process');
+    expect(within(section).getByRole('link', { name: '의뢰 절차와 보수 보기' })).toHaveAttribute('href', '/process');
   });
 });
 

@@ -9,17 +9,16 @@ export function ServiceAreaGrid({ headingLevel }: { headingLevel: 'h2' | 'h3' })
   const Heading = headingLevel;
   return (
     <div className="grid-3 service-grid">
-      {serviceAreas.map((area, index) => {
+      {serviceAreas.map((area) => {
         const pages = areaServices(area);
         return (
           <article className="card service-card" key={area.id}>
-            <p className="service-card__number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</p>
             <Heading>{area.name}</Heading>
             <p>{area.short}</p>
             <ul className="service-card__links">
               {pages.map((service) => (
                 <li key={service.slug}>
-                  <Link className="text-link" to={`/services/${service.slug}`}>{service.name} →</Link>
+                  <Link className="text-link" to={`/services/${service.slug}`}>{service.name}</Link>
                 </li>
               ))}
             </ul>

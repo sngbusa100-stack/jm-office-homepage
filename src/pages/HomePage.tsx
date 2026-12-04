@@ -50,7 +50,7 @@ export function HomePage() {
               ))}
             </ul>
             <div className="button-row">
-              <Link className="text-link" to="/services">업무 분야 살펴보기 →</Link>
+              <Link className="text-link" to="/services">업무 분야 살펴보기</Link>
               <Link className="text-link" to="/check">바로 셀프 진단하기</Link>
             </div>
           </div>
@@ -61,10 +61,9 @@ export function HomePage() {
       <section className="section section--tinted greeting" id="greeting" aria-labelledby="greeting-heading">
         <div className="page-shell greeting__grid">
           <div className="greeting__letter">
-            <p className="eyebrow">대표 인사말</p>
             <h2 id="greeting-heading">{profile.greetingTitle}</h2>
             {profile.greetingSummary.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-            <Link className="text-link greeting__more" to="/about">인사말 전문 보기 →</Link>
+            <Link className="text-link greeting__more" to="/about">인사말 전문 보기</Link>
           </div>
           <PromiseList promises={profile.promises} />
         </div>
@@ -72,18 +71,14 @@ export function HomePage() {
 
       <section className="section page-shell" id="services" aria-labelledby="services-heading">
         <div className="section-heading section-heading--row">
-          <div>
-            <p className="eyebrow">업무 분야</p>
-            <h2 id="services-heading">이런 일을 도와드립니다</h2>
-          </div>
-          <Link className="text-link" to="/services">전체 업무 보기 →</Link>
+          <h2 id="services-heading">이런 일을 도와드립니다</h2>
+          <Link className="text-link" to="/services">전체 업무 보기</Link>
         </div>
         <ServiceAreaGrid headingLevel="h3" />
       </section>
 
       <section className="section page-shell" aria-labelledby="check-heading">
         <div className="section-heading">
-          <p className="eyebrow">무엇부터 해야 할지 모르겠다면</p>
           <h2 id="check-heading">3분 셀프 진단</h2>
           <p>몇 가지 질문에 답하시면 지금 확인할 것과 준비할 서류가 정리됩니다.</p>
           <ul className="trust-list">
@@ -98,21 +93,19 @@ export function HomePage() {
         <div className="page-shell">
           <div className="feature-band">
             <div>
-              <p className="eyebrow">맡기기 전에</p>
               <h2 id="why-heading">직접 하셔도 되는 일, 맡기시는 게 나은 일</h2>
               <p>
                 간단한 민원은 직접 하시는 편이 낫습니다. 하지만 기한이 걸려 있거나 무엇을 증명해야 할지
                 막막하다면 이야기가 다릅니다. 그 차이를 정리했습니다.
               </p>
             </div>
-            <Link className="button button--ghost" to="/why">행정사가 필요한 이유 보기 →</Link>
+            <Link className="button button--ghost" to="/why">행정사가 필요한 이유 보기</Link>
           </div>
         </div>
       </section>
 
       <section className="section page-shell" aria-labelledby="process-heading">
         <div className="section-heading">
-          <p className="eyebrow">처음부터 제출 이후까지</p>
           <h2 id="process-heading">진행 절차</h2>
         </div>
         <ol className="process-grid">
@@ -125,7 +118,6 @@ export function HomePage() {
 
       <section className="section page-shell faq-section" aria-labelledby="faq-heading">
         <div className="section-heading">
-          <p className="eyebrow">이용 전 확인</p>
           <h2 id="faq-heading">자주 묻는 질문</h2>
         </div>
         <div className="faq-list">
