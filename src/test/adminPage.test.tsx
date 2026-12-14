@@ -622,4 +622,37 @@ describe('접수 관리 페이지', () => {
     await login();
     expect(localStorage.getItem('admin:token')).toBeNull();
   });
+
+  it('접수 상세에서 유입 출처·매체·캠페인·글 슬러그(attribution 4종)를 모두 표시한다', async () => {
+    await login(stubAdminFetch([
+      {
+        ...ITEMS[0],
+        sourcePath: '/check/land/result',
+        utmSource: 'blogspot',
+        attribution: {
+          source: 'blogspot',
+          medium: 'post',
+          campaign: 'land',
+          content: 'gwangmyeong-land-202612',
+        },
+      },
+    ]));
+    const item = document.getElementById('inquiry-JM-20260717-AB12')!;
+    expect(item.textContent).toContain('유입: /check/land/result');
+    expect(item.textContent).toContain('출처 blogspot');
+    expect(item.textContent).toContain('매체 post');
+    expect(item.textContent).toContain('캠페인 land');
+    expect(item.textContent).toContain('글 gwangmyeong-land-202612');
+  });
+
+  it('유입 경로와 UTM 값이 모두 비어 있는 빈 attribution 객체({})는 유입 줄을 표시하지 않는다', async () => {
+    await login(stubAdminFetch([
+      {
+        ...ITEMS[0],
+        attribution: {},
+      },
+    ]));
+    const item = document.getElementById('inquiry-JM-20260717-AB12')!;
+    expect(item.textContent).not.toContain('유입:');
+  });
 });

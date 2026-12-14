@@ -69,6 +69,44 @@ describe('상담 페이지 (개업 전)', () => {
     expect(screen.getByText(/외국인종합안내센터\(국번 없이 1345\)/)).toBeInTheDocument();
   });
 
+  it.runIf(office.isOpen)('개업 상태의 긴급 안내와 회신 안내에서 사무소 연락처와 영업일 24시간 회신을 안내한다', () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      renderAt('/consult');
+      expect(screen.getByText(/영업일 기준 24시간 이내/)).toBeInTheDocument();
+      const urgentHeading = screen.getByRole('heading', { name: '기한이 임박했다면 기다리지 마세요' });
+      const urgentSection = urgentHeading.closest('section') as HTMLElement;
+      expect(urgentSection.textContent).toContain('기한과 대응 여부부터 우선 확인해 드립니다');
+      expect(urgentSection.textContent).toContain('온라인 상담 신청서에서');
+      if (office.phone) {
+        const telLink = urgentSection.querySelector('a[href^="tel:"]') as HTMLAnchorElement | null;
+        expect(telLink).not.toBeNull();
+        telLink?.click();
+        const phoneCalls = fetchMock.mock.calls.filter(
+          ([url, init]) => url === '/api/funnel' && String((init as RequestInit)?.body ?? '').includes('contact_phone_click'),
+        );
+        expect(phoneCalls.length).toBeGreaterThan(0);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('개업 전에는 긴급 안내에서도 사무소 전화·카카오톡 링크를 노출하지 않는다', () => {
+    const { isOpen, kakaoChannelUrl } = office;
+    try {
+      Object.assign(office, { isOpen: false, kakaoChannelUrl: 'https://pf.kakao.com/_test/chat' });
+      renderAt('/consult');
+      const urgentHeading = screen.getByRole('heading', { name: '기한이 임박했다면 기다리지 마세요' });
+      const urgentSection = urgentHeading.closest('section') as HTMLElement;
+      expect(urgentSection.querySelector('a[href^="tel:"]')).toBeNull();
+      expect(urgentSection.querySelector('a[href*="kakao"]')).toBeNull();
+    } finally {
+      Object.assign(office, { isOpen, kakaoChannelUrl });
+    }
+  });
+
   it('고지 페이지들이 열린다', () => {
     renderAt('/privacy');
     expect(screen.getByRole('heading', { level: 1, name: /개인정보/ })).toBeInTheDocument();

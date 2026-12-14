@@ -769,12 +769,16 @@ export function AdminPage() {
                     <p className="note">고객이 선택한 내용이며 사무소가 자료로 확인한 결과가 아닙니다.</p>
                   </details>
                 )}
-                {(item.sourcePath || item.utmSource) && (
-                  <p className="note">
-                    유입: {item.sourcePath ?? '-'}
-                    {item.utmSource ? ` (utm: ${item.utmSource})` : ''}
-                  </p>
-                )}
+                {(() => {
+                  const attrParts = formatAttributionParts(item);
+                  if (!item.sourcePath && attrParts.length === 0) return null;
+                  return (
+                    <p className="note">
+                      유입: {item.sourcePath ?? '-'}
+                      {attrParts.length > 0 ? ` (${attrParts.join(' · ')})` : ''}
+                    </p>
+                  );
+                })()}
 
                 {renderStatusActions(item)}
 
@@ -988,4 +992,14 @@ export function AdminPage() {
       <AdminFunnel funnel={funnel} onReset={() => void handleFunnelReset()} />
     </div>
   );
+}
+
+function formatAttributionParts(item: InquiryRecord): string[] {
+  const attr = item.attribution;
+  return [
+    (attr?.source || item.utmSource) && `출처 ${attr?.source || item.utmSource}`,
+    attr?.medium && `매체 ${attr.medium}`,
+    attr?.campaign && `캠페인 ${attr.campaign}`,
+    attr?.content && `글 ${attr.content}`,
+  ].filter((part): part is string => Boolean(part));
 }

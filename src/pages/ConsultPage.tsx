@@ -5,7 +5,7 @@ import { removeStorage, safeSessionGet, safeSessionSet } from '../lib/browserSto
 import { submitConsult } from '../lib/consultSubmit';
 import type { ConsultDiagnosis, SubmitErrorKind, VisaConsultDiagnosis } from '../lib/consultSubmit';
 import type { ResultLevel } from '../types/content';
-import { readAttribution, trackFunnelEvent } from '../lib/funnel';
+import { readAttribution, trackContactClick, trackFunnelEvent } from '../lib/funnel';
 import { OfficeLocation } from '../components/OfficeLocation';
 import { VisaIntakeFields } from '../components/VisaIntakeFields';
 import { DeadlineReportField } from '../components/DeadlineReportField';
@@ -354,6 +354,47 @@ export function ConsultPage() {
     }
   }
 
+  const hasDirectChannel = Boolean(office.phone || kakaoUrl);
+  const urgentNotice = (
+    <section className="card level-urgent">
+      <h2>기한이 임박했다면 기다리지 마세요</h2>
+      {accepting && (
+        <p>
+          처분·이의신청·체류 만료 기한이 얼마 남지 않았다면
+          {hasDirectChannel ? (
+            <>
+              {office.phone ? (
+                <>
+                  {' '}사무소 전화(
+                  <a
+                    href={`tel:${office.phone.replace(/[^0-9+]/g, '')}`}
+                    onClick={() => trackContactClick('phone', funnelDomain)}
+                  >
+                    {office.phone}
+                  </a>
+                  )
+                </>
+              ) : ''}
+              {kakaoUrl ? (
+                <>
+                  {office.phone ? '나 ' : ' '}
+                  <a href={kakaoUrl} target="_blank" rel="noopener noreferrer">카카오톡 채널</a>
+                </>
+              ) : ''}
+              로 바로 연락하시거나 온라인 상담 신청서에서 기한 항목을 표시해 접수해 주세요. 기한과 대응 여부부터 우선 확인해 드립니다.
+            </>
+          ) : (
+            ' 온라인 상담 신청서에서 기한 항목을 표시해 접수해 주세요. 기한과 대응 여부부터 우선 확인해 드립니다.'
+          )}
+        </p>
+      )}
+      <p className={accepting ? 'note' : undefined}>
+        공적 기관의 즉시 안내가 필요한 경우 국민권익위원회 상담전화(국번 없이 110) 또는
+        해당 처분을 한 기관, 외국인 체류·비자 문의는 외국인종합안내센터(국번 없이 1345)에서도 확인하실 수 있습니다.
+      </p>
+    </section>
+  );
+
   return (
     <div className="page-shell section narrow-page">
       <header className="page-header">
@@ -384,7 +425,7 @@ export function ConsultPage() {
               : <p className="note">준비 중입니다.</p>}
           </article>
         </div>
-        <p className="note">신청 내용을 확인한 뒤 필요하면 사무소에서 전화드립니다.</p>
+        <p className="note">접수 내용을 대표 행정사가 직접 확인한 뒤, 영업일 기준 24시간 이내(기한 임박 사안은 당일 우선)에 연락드립니다.</p>
       </section>
 
       {urgentEntry && urgentNotice}
@@ -458,7 +499,14 @@ export function ConsultPage() {
           />
         </label>
         {showDiagnosisAttach && (
-          <div className="consult-diagnosis">
+          <div className={diagnosisMatches ? 'consult-diagnosis consult-diagnosis--ready' : 'consult-diagnosis'}>
+            <p className={diagnosisMatches ? 'consult-diagnosis__title' : 'note'}>
+              <strong>
+                {diagnosisMatches
+                  ? '방금 완료하신 셀프 진단 결과가 준비되어 있습니다'
+                  : `이전 셀프 진단 결과(${diagnosisTopic})`}
+              </strong>
+            </p>
             <label className="agree">
               <input
                 type="checkbox"
@@ -470,7 +518,7 @@ export function ConsultPage() {
             </label>
             <p className="note">
               {diagnosisMatches
-                ? '고르시면 아래 답변이 상담 내용과 함께 전송되어 상담 준비에 쓰입니다. 고르지 않아도 상담을 받으실 수 있습니다.'
+                ? '체크하시면 아래 답변이 상담 신청과 함께 전달되어 같은 질문을 다시 묻지 않고 바로 검토해 드립니다. 고르지 않아도 상담을 받으실 수 있습니다.'
                 : `진단 분야(${diagnosisTopic})와 상담 분야가 달라 함께 보내지 않습니다.`}
             </p>
             {diagnosisCounts && <p className="note">진단 결과: {diagnosisCounts}</p>}
@@ -506,7 +554,7 @@ export function ConsultPage() {
         </button>
         {status === 'sent' && (
           <p className="note" role="status">
-            상담 신청이 접수되었습니다.{inquiryId ? ` 접수번호는 ${inquiryId}입니다.` : ''} 신청 내용을 확인한 뒤 필요하면 사무소에서 전화드립니다.
+            상담 신청이 접수되었습니다.{inquiryId ? ` 접수번호는 ${inquiryId}입니다.` : ''} 대표 행정사가 내용을 확인한 뒤 영업일 기준 24시간 이내(기한 임박 사안은 당일 우선)에 연락드립니다.
           </p>
         )}
         {status === 'sent' && inquiryId && <CopyInquiryId id={inquiryId} />}
@@ -548,17 +596,6 @@ export function submitErrorMessage(kind: SubmitErrorKind): string {
       return `일시적인 문제로 전송하지 못했습니다. 잠시 후 다시 시도해 주세요.${alternative}`;
   }
 }
-
-const urgentNotice = (
-  <section className="card level-urgent">
-    <h2>기한이 임박했다면 기다리지 마세요</h2>
-    <p>
-      행정심판 기한 등 긴급한 사안은 국민권익위원회 상담전화(국번 없이 110) 또는
-      해당 처분을 한 기관에 바로 확인하실 수 있습니다.
-    </p>
-    <p>외국인 체류·비자 문의는 외국인종합안내센터(국번 없이 1345)에서 안내받을 수 있습니다.</p>
-  </section>
-);
 
 function createSubmissionId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {

@@ -53,7 +53,10 @@ describe('개인정보 없는 전환 퍼널 규격', () => {
   it('이전 사이트 주소는 출처 묶음 이름으로만 바꾸고 우리 사이트·이상한 주소는 무시한다', () => {
     expect(referrerSource('https://m.search.naver.com/search.naver?query=%ED%99%8D%EA%B8%B8%EB%8F%99')).toBe('naver');
     expect(referrerSource('https://blog.naver.com/someone/123')).toBe('blog');
-    expect(referrerSource('https://example.tistory.com/160')).toBe('blog');
+    expect(referrerSource('https://example.tistory.com/160')).toBe('tistory');
+    expect(referrerSource('https://jeongmyeonglab.blogspot.com/2026/12/post.html')).toBe('blogspot');
+    expect(funnelSourceOf({ source: 'tistory' })).toBe('tistory');
+    expect(funnelSourceOf({ source: 'blogspot' })).toBe('blogspot');
     expect(referrerSource('https://www.google.co.kr/')).toBe('google');
     expect(referrerSource('https://search.daum.net/search?q=x')).toBe('kakao');
     expect(referrerSource('https://l.instagram.com/')).toBe('instagram');

@@ -50,6 +50,8 @@ const LINK_SOURCES = new Set([
   'facebook',
   'youtube',
   'blog',
+  'tistory',
+  'blogspot',
   'referral',
   'newsletter',
   'jm_main',
@@ -161,7 +163,9 @@ export function referrerSource(referrer: string): string | undefined {
   }
   if (!host || OWN_HOSTS.test(host)) return undefined;
   const is = (domain: string) => host === domain || host.endsWith(`.${domain}`);
-  if (is('blog.naver.com') || is('tistory.com') || is('blogspot.com')) return 'blog';
+  if (is('blog.naver.com')) return 'blog';
+  if (is('tistory.com')) return 'tistory';
+  if (/(^|\.)blogspot\.[a-z.]+$/.test(host)) return 'blogspot';
   if (is('naver.com')) return 'naver';
   if (/(^|\.)google\.[a-z.]+$/.test(host)) return 'google';
   if (is('daum.net') || is('kakao.com')) return 'kakao';

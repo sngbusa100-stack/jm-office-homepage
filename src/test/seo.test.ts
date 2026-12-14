@@ -50,7 +50,7 @@ describe('검색 노출 기반', () => {
     }
     const sitemap = buildSitemapXml();
     expect(sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g)).toHaveLength(25);
-    expect(sitemap).toContain('<url><loc>https://jungmyungoffice.com/about</loc><lastmod>2026-11-12</lastmod></url>');
+    expect(sitemap).toContain(`<url><loc>https://jungmyungoffice.com/about</loc><lastmod>${PAGE_UPDATED_AT['/about']}</lastmod></url>`);
   });
 
   it('날짜가 없는 경로가 있으면 sitemap 생성이 실패한다', () => {

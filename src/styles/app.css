@@ -582,9 +582,12 @@ th { background: var(--surface-muted); font-weight: 700; }
 .visa-intake h3 { margin: 0; }
 /* 셀프 진단 답변 선택 첨부(보고서 2-1 4번) */
 .consult-diagnosis { display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-muted); word-break: keep-all; }
+.consult-diagnosis--ready { border: 1.5px solid var(--primary); }
+.consult-diagnosis__title { color: var(--primary); }
 .consult-diagnosis p { margin: 0; }
 .consult-diagnosis ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 6px; }
-.consult-diagnosis summary { cursor: pointer; font-weight: 600; }
+.consult-diagnosis .agree { min-height: 44px; align-items: center; }
+.consult-diagnosis summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 /* 개인정보처리방침 국외 이전 표 — 좁은 화면에서는 수탁자별 카드로 읽힌다 */
 .privacy-transfer-table th, .privacy-transfer-table td { vertical-align: top; word-break: keep-all; }
 @media (max-width: 640px) {

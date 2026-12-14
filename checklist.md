@@ -477,3 +477,13 @@
 - [x] `npm run check` 859 통과·5 건너뜀, 빌드 전 142, 사전 렌더 25·배포 산출물 검증 통과(sonnet 구현, Claude diff 검토·재실행). 로컬 빌드 1280·390px 실측: 가로 넘침 없음, 홈 머리말 0·화살표 0, FAQ 질문 줄 44px
 - [ ] 주인님 자료가 있어야 하는 2단계 나머지: 사무실 내부·광명역 5번출구에서 오는 길 사진, 개인정보를 가린 실제 통지서 예시, 친필 서명
 - [ ] 비자 진단 사이트(다른 저장소)는 이번 범위 밖. 같은 흔적이 있는지 따로 본다
+
+## 2026-12-14 1단계: 전환 추적 분리·상담 UX·홈 인사말 개선 (주인님 승인)
+
+- [x] `api/_funnel.mjs`·`src/lib/funnel.ts`·`src/lib/funnelStats.ts`에 `tistory`·`blogspot` 출처 분리 추가 (기존 `blog`는 네이버 블로그 호환 유지, 지역 blogspot 리퍼러 포함)
+- [x] `src/pages/AdminPage.tsx` 접수 상세에 `attribution` 4종(`source`·`medium`·`campaign`·`content`) 전체 표시 (`{}` 빈 객체 방어 포함)
+- [x] `src/pages/ConsultPage.tsx` 긴급 안내(사무소 전화·카톡 우선, 110·1345 보조, 개업 전 차단)·영업일 24시간 회신 SLA 문구·진단 답변 함께 보내기 가시성 및 44px 터치 타깃 보강
+- [x] `src/data/profile.ts` 홈·`/about` 인사말 문구를 신뢰감·정직함 균형 표현으로 보완 + `src/lib/pageMeta.ts` 갱신일 반영
+- [x] 단위/회귀 테스트 갱신 및 추가, `npm run check` 통과 확인
+- [x] 리뷰 에이전트 독립 검증·보완(Critical 1·Important 3·Minor 4 전건 반영) 및 `memory.md` 기록
+- [x] 커밋·푸시·운영 배포 — 주인님 "commit push하고 2단계 착수하자" (2026-12-14)

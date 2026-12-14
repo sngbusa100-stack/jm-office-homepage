@@ -45,6 +45,8 @@ export const FUNNEL_SOURCES = [
   'facebook',
   'youtube',
   'blog',
+  'tistory',
+  'blogspot',
   'jm_main',
   'jm_visa_precheck',
   'referral',
