@@ -19,6 +19,7 @@ import { buildConsultBrief, consultBriefText, describeDiagnosis } from '../../ap
 import type { ConsultBriefSection } from '../../api/_consult-brief.mjs';
 import { AI_CONTEXT_LIMIT, buildBasicConsultDraft, prepareAiConsultContext } from '../../api/_ai-consult-context.mjs';
 import { AdminFunnel } from '../components/AdminFunnel';
+import { AdminConversionReport } from '../components/AdminConversionReport';
 import { FollowUpEditor } from '../components/FollowUpEditor';
 import { ConsultationOutcomeEditor } from '../components/ConsultationOutcomeEditor';
 import { findCheck } from '../data/checks';
@@ -343,8 +344,10 @@ export function AdminPage() {
     setFunnel(null);
   }
 
-  async function handleCopy(key: string, text: string) {
-    if (await copyText(text)) setCopiedKey(key);
+  async function handleCopy(key: string, text: string): Promise<boolean> {
+    const ok = await copyText(text);
+    if (ok) setCopiedKey(key);
+    return ok;
   }
 
   function handleDirectBuild(event: React.FormEvent<HTMLFormElement>) {
@@ -990,6 +993,16 @@ export function AdminPage() {
       </section>
 
       <AdminFunnel funnel={funnel} onReset={() => void handleFunnelReset()} />
+
+      {items && (
+        <AdminConversionReport
+          items={items}
+          funnel={funnel}
+          until={funnel?.until || today}
+          copiedKey={copiedKey}
+          onCopy={(key, text) => handleCopy(key, text)}
+        />
+      )}
     </div>
   );
 }

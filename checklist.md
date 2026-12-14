@@ -497,3 +497,12 @@
 - [x] 단위/회귀 테스트 갱신·추가 및 `npm run check` 통과 확인 (865 통과, 가드 142 통과, 사전 렌더링 25개 경로, 배포 산출물 검증 통과)
 - [x] 리뷰 에이전트 독립 검증·보완(Critical 2·Important 5·Minor 6 전건 반영) 및 `memory.md` 기록
 - [x] 커밋·푸시·운영 배포 — 주인님 승인("커밋 푸시하고 4단계도 진행해", 2026-12-14)
+
+## 2026-12-14 4단계: 주간 전환·콘텐츠(`utm_content`) 피드백 리포트 및 소액 광고 운영 플레이북 (주인님 승인)
+
+- [x] `src/lib/conversionReport.ts`: 기간별(7·30·90일 KST) 유입 채널별·글(`utm_content`)별·캠페인(`utm_campaign`)별·분야별 문의/수임 집계(`until` 단일 기준일 강제 일치, `not_engaged` 수임 제외, 대소문자·개행 UTM 정규화) 및 비식별 주간 기획 피드백 요약 생성기 구현
+- [x] `src/components/AdminConversionReport.tsx`·`src/pages/AdminPage.tsx`·`src/styles/app.css`: `/admin` 하단(지연 로딩 청크, 공개 진입 JS 0바이트 증가)에 채널·글·캠페인 전환 리포트, 1클릭 요약 복사(실패 시 수동 복사용 `<textarea>` 폴백), 긴 슬러그 줄바꿈 보강 추가
+- [x] 소액 광고(다국어 비자 진단 메타 광고·리타게팅·네이버 플레이스/파워링크) 표준 UTM URL·예산·법령 준수 카피·매주 월요일 10분 피드백 루틴 플레이북 아티팩트 작성 및 금지 표현 0건 검증
+- [x] 단위/통합 테스트 추가(`conversionReport.test.ts`, `adminPage.test.tsx`) 및 `npm run check` 통과 확인 (874 통과, 가드 144 통과, 사전 렌더링 25개 경로, 배포 산출물 검증 통과)
+- [x] 리뷰 에이전트 독립 검증·보완(Critical 1·Important 6·Minor 5 전건 반영) 및 `memory.md` 기록
+- [x] 커밋·푸시·운영 배포 — 주인님 승인("4단계 커밋 푸시하고 ... 다음 할 거 진행하자", 2026-12-14)

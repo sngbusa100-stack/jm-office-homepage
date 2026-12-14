@@ -332,7 +332,7 @@ PC 관리자 화면은 켤 때 읽은 코드와 응대 견본을 계속 쓴다. 
 - 인사말(`profile.ts`): "모든 부분을 다 알기는 어렵지만"을 제거하고 대표 행정사의 법령·기한 직접 검토·명확한 구분과 최선의 다짐으로 보완. `pageMeta.ts`의 `/`, `/about`, `/consult` 갱신일을 `2026-12-14`로 반영.
 - 독립 리뷰 에이전트 지적(비자 사이트 `tistory`·`blogspot` 누락, `urgentNotice` 채널 미존재 시 조사·위치 표현, `AdminPage` 빈 `{}` 객체, 진단 불일치 시 강조 톤, 터치 타깃 44px) 전건 보완 후 `npm run check` 재통과 확인.
 
-## 2026-12-14 3단계: 진단 결과 수임 전환 강화(온라인·카톡·이메일·전화·복사·인쇄) 및 업무 상세 보강 (커밋·운영 배포 완료)
+## 2026-12-14 3단계: 진단 결과 수임 전환 강화(온라인·카톡·이메일·전화·복사·인쇄) 및 업무 상세 보강 (커밋 `cbf57fb`·운영 배포 완료)
 
 - 주인님 방향 지시("이미 개업한 상태이므로 개업 운영 중심 전환 강화, 체크리스트 복사·인쇄 및 이메일 문의 포함"). 외부 메일 발송 서비스(Resend)나 개인정보처리방침·CSP 변경 없이 브라우저 내 기능과 `mailto:`로 깔끔히 구현.
 - `CheckResultPage.tsx`:
@@ -340,4 +340,12 @@ PC 관리자 화면은 켤 때 읽은 코드와 응대 견본을 계속 쓴다. 
   - 하단 전환 블록(`.result-cta.no-print`): 온라인 상담(긴급 시 `priority=urgent`, `consult:diagnosis` 자동 저장)·카카오톡 채널·이메일 문의(`mailto:` RFC 6068 `\r\n` + 1800자 URL 상한 보정 + 민감정보 가림 고지 + `trackContactClick('email')`) 3대 창구 + `진단 체크리스트 복사`(iOS/인앱 브라우저 `textarea` 폴백 + `role="status"` 알림) + `인쇄 · PDF 저장`(`@media print` 전용 연락처 `.print-only` 및 `.card` 페이지 분할 방지).
 - `AppRouter.tsx`: 사전 렌더링 대상이 아닌 `CheckResultPage`(`/check/:domain/result`, `noindex`)를 `React.lazy`로 분리해 진입 JS gzip을 **138.84KB**(상한 136KiB=139,264B 이하)로 유지. `breadcrumbs.test.tsx`도 `findByRole` 비동기 대기로 회귀 방지.
 - `ServicePage.tsx`·`services.ts`·`pageMeta.ts`: 담당 행정사 블록(`.service-rep`)에 이동호 변호사 협업·`office.addressNote`/`office.parking`·무료 첫 안내/견적서 안내를 카드 전체 폭 목록으로 배치(모바일 360px 여백 해소). 한국어 출입국 상세·비자 카드 링크에 `?lang=ko` 추가(푸터 외국어 링크 `jm_main_lang`은 유지). `/services/*` 및 `/check` 갱신일 `2026-12-14` 반영.
-- 90초 대표 영상 대본 가이드 아티팩트 작성 및 독립 리뷰 에이전트 지적(Critical 2·Important 5·Minor 6: 대본 내 미등록 대행기관 명칭 제거·5개 언어 정정·서류 이메일 접수 방침 일치, `mailto:` CRLF/길이 계산, iOS 복사 폴백, 모바일 `.service-rep__points` 배치, `breadcrumbs.test.tsx` 비동기 대기 등) 전건 보완 후 `npm run check` 재통과(865 통과·가드 142 통과·사전 렌더링 25개 경로·금지 표현 0건). 커밋·푸시·배포는 주인님 승인 대기.
+- 90초 대표 영상 대본 가이드 아티팩트 작성 및 독립 리뷰 에이전트 지적(Critical 2·Important 5·Minor 6: 대본 내 미등록 대행기관 명칭 제거·5개 언어 정정·서류 이메일 접수 방침 일치, `mailto:` CRLF/길이 계산, iOS 복사 폴백, 모바일 `.service-rep__points` 배치, `breadcrumbs.test.tsx` 비동기 대기 등) 전건 보완 후 `npm run check` 재통과. 커밋 `cbf57fb`·푸시 및 `ego-browser` 운영 실검증 완료.
+
+## 2026-12-14 4단계: 주간 전환·콘텐츠(`utm_content`) 피드백 리포트 및 소액 광고 운영 플레이북 (커밋·운영 배포 완료)
+
+- 주인님 승인("커밋 푸시하고 4단계도 진행해"). 신규 백엔드 API·외부 스크립트·CSP/개인정보처리방침 변경 없이 `/admin` 기존 데이터(`items`·`funnel`)만으로 채널·글(`utm_content`)·캠페인(`utm_campaign`)별 문의/수임 피드백 루프를 구축.
+- `src/lib/conversionReport.ts`: 최근 7/30/90일(KST, `until` 단일 기준일로 문의·퍼널 창 강제 일치) 동안 유입 채널별(지도 `place` 분리 포함)·글(`utm_content` 대소문자/개행 정규화, 상위 10개)·캠페인(`utm_campaign` 상위 10개)·분야별 문의/수임 집계 및 비식별 요약(`formatWeeklyFeedbackText`, 이름·전화·이메일·사건 원문·접수번호 미포함) 구현. `localStatus === 'closed' && localCloseReason === 'not_engaged'`는 수임에서 제외.
+- `src/components/AdminConversionReport.tsx`·`AdminPage.tsx`·`app.css`: 지연 로딩되는 `/admin` 하단에 배치해 공개 진입 JS 0바이트 증가(138.84KB 유지). 1클릭 요약 복사 + 복사 실패 시 `role="status"` 알림 및 수동 복사 `<textarea readOnly>` 폴백 제공. `.grid-2` `minmax(0, 1fr)` 및 `.admin-stat-list li` `overflow-wrap: anywhere` 적용.
+- 소액 광고·주간 피드백 운영 플레이북 아티팩트(`phase4_ad_and_weekly_loop_playbook.md`) 작성: 다국어 비자 광고·리타게팅·네이버 파워링크·지도 프로필 표준 UTM 링크, 월 10만 원 실험 기준, 영어·베트남어·한국어 법령 준수 카피, 매주 월요일 10분 루틴 정리.
+- 독립 리뷰 에이전트 지적(Critical 1: 영문 `Attorney` → `Jungmyung Administrative Office (Licensed Administrative Agent)` 정정, Important 6: `until` 일치·`not_engaged` 제외·대소문자/개행 UTM 정규화·복사 실패 폴백·`--jm_visa_precheck` 접미사 안내·베트남어 공식 상호/변호사 협업 표현 통일, Minor 5) 전건 반영 후 `npm run check` 재통과(874 통과·가드 144 통과·사전 렌더링 25개 경로·금지 표현 0건). 커밋·푸시·배포는 주인님 승인 대기.

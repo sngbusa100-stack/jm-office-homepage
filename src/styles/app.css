@@ -45,7 +45,7 @@ main:focus { outline: none; }
 .card p + .button, .card p + .text-link { margin-top: 18px; }
 
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 /* 업무분야·셀프 진단의 다섯 카드는 좁은 화면에서 세 열에서 한 열로 전환한다. */
 @media (max-width: 768px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
 
@@ -622,6 +622,9 @@ th { background: var(--surface-muted); font-weight: 700; }
 .admin-stat-list {
   margin: 0;
   padding-left: 18px;
+}
+.admin-stat-list li {
+  overflow-wrap: anywhere;
 }
 .admin-filter,
 .admin-actions {

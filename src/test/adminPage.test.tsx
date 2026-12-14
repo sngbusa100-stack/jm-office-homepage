@@ -655,4 +655,57 @@ describe('접수 관리 페이지', () => {
     const item = document.getElementById('inquiry-JM-20260717-AB12')!;
     expect(item.textContent).not.toContain('유입:');
   });
+
+  it('채널·글별 전환 피드백 섹션이 utm_content·캠페인을 집계하고 비식별 요약을 복사한다', async () => {
+    await login(stubAdminFetch([
+      {
+        ...ITEMS[0],
+        pipelineStage: 'retained',
+        attribution: {
+          source: 'blogspot',
+          medium: 'post',
+          campaign: 'land_focus',
+          content: 'gwangmyeong-land-202612',
+        },
+      },
+    ]));
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    const section = screen.getByRole('region', { name: /채널·글별 전환 피드백/ });
+    expect(section).toHaveTextContent('블로그스팟');
+    expect(section).toHaveTextContent('gwangmyeong-land-202612');
+    expect(section).toHaveTextContent('land_focus');
+
+    await user.click(within(section).getByRole('button', { name: '다음 주 블로그·광고 점검용 요약 복사' }));
+    expect(writeText).toHaveBeenCalledTimes(1);
+    const copied = writeText.mock.calls[0][0] as string;
+    expect(copied).toContain('gwangmyeong-land-202612');
+    expect(copied).toContain('land_focus');
+    expect(copied).not.toContain(ITEMS[0].name!);
+    expect(copied).not.toContain(ITEMS[0].phone!);
+  });
+
+  it('전환 요약 복사에 실패하면 안내 문구와 직접 복사용 상자를 보여 준다', async () => {
+    await login(stubAdminFetch([
+      {
+        ...ITEMS[0],
+        attribution: { source: 'tistory', content: 'visa-e7-guide' },
+      },
+    ]));
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+    });
+    const section = screen.getByRole('region', { name: /채널·글별 전환 피드백/ });
+    await user.click(within(section).getByRole('button', { name: '다음 주 블로그·광고 점검용 요약 복사' }));
+    expect(within(section).getByRole('status')).toHaveTextContent(/자동 복사에 실패했습니다/);
+    const box = within(section).getByLabelText(/비식별 전환 요약/) as HTMLTextAreaElement;
+    expect(box.value).toContain('visa-e7-guide');
+    expect(box.value).not.toContain(ITEMS[0].name!);
+  });
 });
