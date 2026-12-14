@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { RepresentativeBadge } from '../components/RepresentativeBadge';
+import { office } from '../data/office';
 import { profile } from '../data/profile';
 import { ServiceFlowSteps } from '../components/ServiceFlowSteps';
 import { ServiceNextStepBar } from '../components/ServiceNextStepBar';
@@ -201,8 +202,15 @@ export function ServicePage() {
       <section className="card service-rep" aria-label="담당 행정사">
         <RepresentativeBadge profile={profile} lazy>
           <p className="service-rep__line">{profile.strengths[0].title} {profile.strengths[0].detail}</p>
-          <Link className="text-link" to="/about">사무소 소개 보기</Link>
         </RepresentativeBadge>
+        <ul className="service-rep__points">
+          <li>법률 판단이나 소송이 필요한 사안은 같은 사무실의 이동호 변호사에게 바로 상담받으실 수 있습니다.</li>
+          <li>
+            {office.addressNote ?? '광명KTX역 5번출구 앞'}
+            {office.parking ? `(주차 ${office.parking})` : ''}에 있으며, 무료 첫 안내 뒤 비용이 드는 일은 견적서로 먼저 알려 드립니다.
+          </li>
+        </ul>
+        <Link className="text-link service-rep__more" to="/about">사무소 소개 보기</Link>
       </section>
 
       <aside className="card service-next-step" aria-labelledby="next-step">

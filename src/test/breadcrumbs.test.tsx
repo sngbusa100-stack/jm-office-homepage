@@ -41,8 +41,9 @@ describe('빵부스러기', () => {
     expect(list.itemListElement).toHaveLength(3);
   });
 
-  it('진단 결과 화면에는 빵부스러기가 없다', () => {
+  it('진단 결과 화면에는 빵부스러기가 없다', async () => {
     renderAt('/check/dui/result');
+    await screen.findByRole('heading', { name: /진단 결과/ });
     expect(screen.queryByRole('navigation', { name: '현재 위치' })).toBeNull();
   });
 });

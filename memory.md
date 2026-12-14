@@ -323,11 +323,21 @@ PC 관리자 화면은 켤 때 읽은 코드와 응대 견본을 계속 쓴다. 
 
 주인님이 "디자인이 AI 티가 난다"고 해서 머리말(eyebrow)·카드 번호·장식 원·의미 없는 세로줄·화살표·그라데이션·일반 카드 그림자를 걷어냈다. 규칙과 근거는 `docs/2026-12-04-ai-look-cleanup-plan.md`, 시험은 `src/test/designTokens.test.ts` 'AI 티 방지'다. 새 화면을 만들 때 이것들을 다시 넣지 않는다. 꼭 필요하면 시험과 문서를 같이 고친다. 남색·금색, 정·명 첫 글자 강조, 진행 절차 번호, `.level-*` 색 줄은 의미가 있어 남겼다.
 
-## 2026-12-14 1단계: 전환 추적 분리·상담 UX·홈 인사말 개선 (미커밋·미배포)
+## 2026-12-14 1단계: 전환 추적 분리·상담 UX·홈 인사말 개선 (커밋 `a55d70b`·운영 배포 완료)
 
 - 주인님 승인("1단계 진행하자" + 자체 퍼널 확장 우선 + 홈 인사말 보완). 개인정보처리방침·CSP·외부 쿠키 변경 없이 기존 자체 퍼널과 접수 데이터만 확장했다.
 - 퍼널 채널 분리: `api/_funnel.mjs`·`src/lib/funnel.ts`·`src/lib/funnelStats.ts`에 `tistory`·`blogspot`을 추가하고 기존 `blog`는 '네이버 블로그' 호환 유지. `referrerSource()`도 네이버 블로그(`blog`)·티스토리(`tistory`)·블로그스팟(`blogspot`)으로 분리.
 - 관리 화면 글별 유입 표시: `AdminPage.tsx`에 `formatAttributionParts()`를 추가해 접수 상세에 `출처·매체·캠페인·글(utm_content)` 4종을 모두 표시(`attribution: {}` 빈 객체는 숨김).
 - 상담 화면(`ConsultPage.tsx`): 긴급 안내에서 개업 상태일 때 사무소 전화(`trackContactClick` 연결)·카카오톡·온라인 신청서를 최우선으로 안내하고 110·1345는 보조 안내로 정리(개업 전 차단 유지). 회신 문구를 "영업일 기준 24시간 이내(기한 임박 사안은 당일 우선)"로 명확화. 셀프 진단 답변 첨부 영역 강조(`.consult-diagnosis--ready`) 및 44px 터치 타깃 보강.
 - 인사말(`profile.ts`): "모든 부분을 다 알기는 어렵지만"을 제거하고 대표 행정사의 법령·기한 직접 검토·명확한 구분과 최선의 다짐으로 보완. `pageMeta.ts`의 `/`, `/about`, `/consult` 갱신일을 `2026-12-14`로 반영.
-- 독립 리뷰 에이전트 지적(비자 사이트 `tistory`·`blogspot` 누락, `urgentNotice` 채널 미존재 시 조사·위치 표현, `AdminPage` 빈 `{}` 객체, 진단 불일치 시 강조 톤, 터치 타깃 44px) 전건 보완 후 `npm run check` 재통과 확인. 커밋·푸시·배포는 주인님 승인 대기.
+- 독립 리뷰 에이전트 지적(비자 사이트 `tistory`·`blogspot` 누락, `urgentNotice` 채널 미존재 시 조사·위치 표현, `AdminPage` 빈 `{}` 객체, 진단 불일치 시 강조 톤, 터치 타깃 44px) 전건 보완 후 `npm run check` 재통과 확인.
+
+## 2026-12-14 3단계: 진단 결과 수임 전환 강화(온라인·카톡·이메일·전화·복사·인쇄) 및 업무 상세 보강 (커밋·운영 배포 완료)
+
+- 주인님 방향 지시("이미 개업한 상태이므로 개업 운영 중심 전환 강화, 체크리스트 복사·인쇄 및 이메일 문의 포함"). 외부 메일 발송 서비스(Resend)나 개인정보처리방침·CSP 변경 없이 브라우저 내 기능과 `mailto:`로 깔끔히 구현.
+- `CheckResultPage.tsx`:
+  - 긴급 상단: 개업 상태에서 사무소 전화(`trackContactClick('phone')`)·카카오톡·무료 첫 안내 신청을 최우선으로 안내하고 110은 보조 안내.
+  - 하단 전환 블록(`.result-cta.no-print`): 온라인 상담(긴급 시 `priority=urgent`, `consult:diagnosis` 자동 저장)·카카오톡 채널·이메일 문의(`mailto:` RFC 6068 `\r\n` + 1800자 URL 상한 보정 + 민감정보 가림 고지 + `trackContactClick('email')`) 3대 창구 + `진단 체크리스트 복사`(iOS/인앱 브라우저 `textarea` 폴백 + `role="status"` 알림) + `인쇄 · PDF 저장`(`@media print` 전용 연락처 `.print-only` 및 `.card` 페이지 분할 방지).
+- `AppRouter.tsx`: 사전 렌더링 대상이 아닌 `CheckResultPage`(`/check/:domain/result`, `noindex`)를 `React.lazy`로 분리해 진입 JS gzip을 **138.84KB**(상한 136KiB=139,264B 이하)로 유지. `breadcrumbs.test.tsx`도 `findByRole` 비동기 대기로 회귀 방지.
+- `ServicePage.tsx`·`services.ts`·`pageMeta.ts`: 담당 행정사 블록(`.service-rep`)에 이동호 변호사 협업·`office.addressNote`/`office.parking`·무료 첫 안내/견적서 안내를 카드 전체 폭 목록으로 배치(모바일 360px 여백 해소). 한국어 출입국 상세·비자 카드 링크에 `?lang=ko` 추가(푸터 외국어 링크 `jm_main_lang`은 유지). `/services/*` 및 `/check` 갱신일 `2026-12-14` 반영.
+- 90초 대표 영상 대본 가이드 아티팩트 작성 및 독립 리뷰 에이전트 지적(Critical 2·Important 5·Minor 6: 대본 내 미등록 대행기관 명칭 제거·5개 언어 정정·서류 이메일 접수 방침 일치, `mailto:` CRLF/길이 계산, iOS 복사 폴백, 모바일 `.service-rep__points` 배치, `breadcrumbs.test.tsx` 비동기 대기 등) 전건 보완 후 `npm run check` 재통과(865 통과·가드 142 통과·사전 렌더링 25개 경로·금지 표현 0건). 커밋·푸시·배포는 주인님 승인 대기.

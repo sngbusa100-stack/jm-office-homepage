@@ -121,6 +121,8 @@ describe('분야 상세의 단계 안내', () => {
     const rep = screen.getByRole('region', { name: '담당 행정사' });
     expect(rep).toHaveTextContent('대표 행정사 정재훈');
     expect(rep).toHaveTextContent(`${profile.strengths[0].title} ${profile.strengths[0].detail}`);
+    expect(rep).toHaveTextContent('이동호 변호사');
+    expect(rep).toHaveTextContent('광명KTX역 5번출구 앞');
     expect(within(rep).getByRole('link', { name: /사무소 소개 보기/ })).toHaveAttribute('href', '/about');
     const img = rep.querySelector('img') as HTMLImageElement;
     expect(img).toHaveAttribute('alt', '');

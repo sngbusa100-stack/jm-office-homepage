@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRouter } from '../app/AppRouter';
 import { checks } from '../data/checks';
@@ -54,11 +55,70 @@ describe('진단 흐름', () => {
     expect(stored['dui-refusal']).toBe('yes');
   });
 
-  it('긴급 답변이 있으면 결과 상단에 긴급 확인과 110 안내가 나온다', async () => {
+  it('긴급 답변이 있으면 결과 상단에 긴급 확인과 110 안내가 나오고 priority=urgent로 상담 연결된다', async () => {
     await finishDui({ 'dui-disposition': 'revoke', 'dui-elapsed': 'over90' });
     expect(screen.getByRole('heading', { name: /지금 바로 확인이 필요합니다/ })).toBeInTheDocument();
     expect(screen.getAllByText(/110/).length).toBeGreaterThan(0);
-    expect(screen.getByRole('link', { name: /상담 안내 보기/ })).toHaveAttribute('href', '/consult?topic=dui');
+    expect(screen.getByRole('link', { name: /이 진단 결과로 무료 첫 안내·상담 신청/ })).toHaveAttribute(
+      'href',
+      '/consult?topic=dui&priority=urgent',
+    );
+    const emailLink = screen.getByRole('link', { name: /이메일로 진단 결과 보내기/ });
+    const href = emailLink.getAttribute('href') ?? '';
+    expect(href).toMatch(/^mailto:jungmyungoffice@naver\.com\?/);
+    expect(href).toContain('%0D%0A');
+    expect(href.length).toBeLessThanOrEqual(1800);
+    const decodedBody = decodeURIComponent(href.split('&body=')[1] ?? '');
+    expect(decodedBody).toContain('· [먼저 확인할 일정]');
+  });
+
+  it('긴급 답변이 없으면 priority 없이 상담으로 연결되고, 체크리스트 복사·인쇄가 동작한다', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+
+    renderAt('/check/land');
+    await user.click(screen.getByRole('radio', { name: /다른 일이거나/ }));
+    await user.click(screen.getByRole('button', { name: '다음' }));
+    await user.click(screen.getByRole('radio', { name: '받은 기한은 없어요' }));
+    await user.click(screen.getByRole('button', { name: '결과 보기' }));
+
+    expect(await screen.findByRole('link', { name: /이 진단 결과로 무료 첫 안내·상담 신청/ })).toHaveAttribute(
+      'href',
+      '/consult?topic=land',
+    );
+
+    await user.click(screen.getByRole('button', { name: '진단 체크리스트 복사' }));
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(writeText.mock.calls[0][0]).toContain('정명 행정사사무소 3분 셀프 진단 결과');
+    expect(writeText.mock.calls[0][0]).toContain('받은 기한은 없어요');
+    expect(await screen.findByRole('button', { name: '복사했습니다' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/클립보드에 복사했습니다/);
+
+    await user.click(screen.getByRole('button', { name: '인쇄 · PDF 저장' }));
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    printSpy.mockRestore();
+  });
+
+  it('클립보드 복사가 막힌 환경이면 status 영역에 대체 안내를 표시한다', async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+    });
+
+    renderAt('/check/land');
+    await user.click(screen.getByRole('radio', { name: /다른 일이거나/ }));
+    await user.click(screen.getByRole('button', { name: '다음' }));
+    await user.click(screen.getByRole('radio', { name: '받은 기한은 없어요' }));
+    await user.click(screen.getByRole('button', { name: '결과 보기' }));
+
+    await user.click(await screen.findByRole('button', { name: '진단 체크리스트 복사' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(/자동 복사에 실패했습니다/);
   });
 
   it('다음 질문으로 이동한 뒤 새로 열어도 같은 탭에서 이어서 답한다', async () => {
@@ -87,7 +147,7 @@ describe('진단 흐름', () => {
     await user.click(screen.getByRole('button', { name: '결과 보기' }));
 
     sessionStorage.setItem('consult:diagnosis', JSON.stringify({ domain: 'land' }));
-    await user.click(screen.getByRole('link', { name: /답변 수정.*먼저 준비하려는 일/ }));
+    await user.click(await screen.findByRole('link', { name: /답변 수정.*먼저 준비하려는 일/ }));
     expect(screen.getByRole('radio', { name: /다른 일이거나/ })).toBeChecked();
     await waitFor(() => expect(screen.getByText(checks.land.questions[0].text)).toHaveFocus());
     await user.click(screen.getByRole('radio', { name: /내용증명을 보내려/ }));
@@ -98,13 +158,13 @@ describe('진단 흐름', () => {
     await user.click(choices[0]);
     await user.click(screen.getByRole('button', { name: '결과 보기' }));
 
-    expect(screen.getByRole('heading', { name: /진단 결과/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /진단 결과/ })).toBeInTheDocument();
     expect(screen.getByText(/내 답변: 받은 기한은 없어요/)).toBeInTheDocument();
     expect(screen.queryByText(/내 답변: 다른 일이거나/)).toBeNull();
   });
 
-  it('답변 없이 결과 주소로 직행하면 진단 시작을 안내한다', () => {
+  it('답변 없이 결과 주소로 직행하면 진단 시작을 안내한다', async () => {
     renderAt('/check/dui/result');
-    expect(screen.getByText(/진단을 먼저 진행해 주세요/)).toBeInTheDocument();
+    expect(await screen.findByText(/진단을 먼저 진행해 주세요/)).toBeInTheDocument();
   });
 });

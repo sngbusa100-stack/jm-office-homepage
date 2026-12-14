@@ -10,14 +10,15 @@ import { ServicePage } from '../pages/ServicePage';
 import { ServicesPage } from '../pages/ServicesPage';
 import { CheckSelectPage } from '../pages/CheckSelectPage';
 import { CheckPage } from '../pages/CheckPage';
-import { CheckResultPage } from '../pages/CheckResultPage';
 import { ConsultPage } from '../pages/ConsultPage';
 import { PrivacyPage } from '../pages/PrivacyPage';
 import { DisclaimerPage } from '../pages/DisclaimerPage';
 import { LocationPage } from '../pages/LocationPage';
 
-// 관리자 화면만 따로 내려받는다. 다른 페이지는 사전 렌더링 본문이 있어야 하므로 lazy로 바꾸지 않는다.
+// 사전 렌더링하지 않는 화면(/admin, /check/:domain/result)만 따로 내려받는다.
+// 나머지 공개 페이지는 사전 렌더링 본문이 있어야 하므로 lazy로 바꾸지 않는다.
 const AdminPage = lazy(() => import('../pages/AdminPage').then((m) => ({ default: m.AdminPage })));
+const CheckResultPage = lazy(() => import('../pages/CheckResultPage').then((m) => ({ default: m.CheckResultPage })));
 
 export function AppRouter() {
   return (
@@ -31,7 +32,11 @@ export function AppRouter() {
         <Route path="/services/:slug" element={<ServicePage />} />
         <Route path="/check" element={<CheckSelectPage />} />
         <Route path="/check/:domain" element={<CheckPage />} />
-        <Route path="/check/:domain/result" element={<CheckResultPage />} />
+        <Route path="/check/:domain/result" element={(
+          <Suspense fallback={<p className="page-shell section">불러오는 중…</p>}>
+            <CheckResultPage />
+          </Suspense>
+        )} />
         <Route path="/consult" element={<ConsultPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/disclaimer" element={<DisclaimerPage />} />

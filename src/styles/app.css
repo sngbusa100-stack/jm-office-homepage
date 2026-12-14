@@ -513,6 +513,11 @@ th { background: var(--surface-muted); font-weight: 700; }
 
 .result-group { margin: 24px 0; }
 .answer { color: var(--text-muted); }
+.result-cta { display: grid; gap: 14px; margin-top: 24px; }
+.result-cta h2 { margin-bottom: 0; }
+.result-tools { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+.result-copy-status:empty { display: none; }
+.print-only { display: none; }
 
 .consult-form { display: flex; flex-direction: column; gap: 16px; margin: 24px 0; position: relative; }
 /* 숨김 입력: 아래 입력 규칙의 padding·border가 .sr-only를 이기지 못하게 한다. */
@@ -817,7 +822,8 @@ th { background: var(--surface-muted); font-weight: 700; }
    앞 구역과의 간격은 .section > section + section(52px), 뒤 aside는 .service-next-step의 margin-top(52px)이 맡는다. */
 .service-rep .rep-badge { align-items: flex-start; gap: 16px; }
 .service-rep__line { color: var(--text-muted); margin: 4px 0 0; }
-.service-rep .rep-badge__text .text-link { display: inline-block; margin-top: 8px; }
+.service-rep__points { list-style: disc; padding-left: 1.2em; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--border); display: grid; gap: 6px; color: var(--text-muted); font-size: var(--fs-sm); }
+.service-rep__more { display: inline-block; margin-top: 12px; }
 .service-next-step {
   margin-top: 52px;
   background: var(--accent-soft);
@@ -838,8 +844,8 @@ th { background: var(--surface-muted); font-weight: 700; }
   .hero { padding: 44px 0; }
   .hero h1 br { display: none; }
   .hero__intro { font-size: var(--fs-base); }
-  .hero .button-row, .consult-cta .button-row, .center-actions { align-items: stretch; }
-  .hero .button, .consult-cta .button, .center-actions .button { width: 100%; }
+  .hero .button-row, .consult-cta .button-row, .result-cta .button-row, .result-tools, .center-actions { align-items: stretch; }
+  .hero .button, .consult-cta .button, .result-cta .button, .center-actions .button { width: 100%; }
   .card { padding: 22px; }
   .service-card { min-height: 220px; }
   .quick-check-grid, .related-link-grid { grid-template-columns: 1fr; }
@@ -1033,8 +1039,13 @@ th { background: var(--surface-muted); font-weight: 700; }
 
 /* --- 인쇄 --- */
 @media print {
-  .skip-link, .preopen-banner, .navbar, .next-step-bar, .breadcrumbs, .button-row { display: none !important; }
+  .skip-link, .preopen-banner, .navbar, .next-step-bar, .breadcrumbs, .button-row, .no-print { display: none !important; }
   .footer nav, .footer__admin { display: none !important; }
+  .section { padding-top: 16px; padding-bottom: 16px; }
+  .footer { margin-top: 24px; padding: 16px 0; }
+  .card, .print-only { break-inside: avoid; page-break-inside: avoid; }
+  h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+  .print-only { display: block; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border); }
   body, .footer { background: #fff; color: #000; }
   .footer p, .footer p a, .footer__brand, .footer__note { color: #000; }
   * { box-shadow: none !important; }

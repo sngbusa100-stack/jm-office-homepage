@@ -203,7 +203,7 @@ describe('홈 첫 화면 — 사무소와 대표 행정사 소개', () => {
       '인허가 · 등록 · 변경', '출입국 · 비자', '토지개발 · 보상', '행정심판 · 권리구제', '공공조달 · 기업인증',
     ]);
     const visa = within(section).getByRole('link', { name: /비자 진단 열기/ });
-    expect(visa.getAttribute('href')).toMatch(/^https:\/\/visa\.jungmyungoffice\.com\/?\?utm_content=jm_main/);
+    expect(visa.getAttribute('href')).toMatch(/^https:\/\/visa\.jungmyungoffice\.com\/?\?lang=ko&utm_content=jm_main/);
     expect(section.querySelectorAll('a[href^="/check/"]')).toHaveLength(7);
   });
 

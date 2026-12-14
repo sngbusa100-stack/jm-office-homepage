@@ -66,6 +66,9 @@ describe('개업 뒤 화면 문구', () => {
     );
     expect(await screen.findByText(/지금 바로 확인이 필요합니다/)).toBeInTheDocument();
     expect(findPreOpenPhrases(document.body.textContent ?? '')).toEqual([]);
-    expect((document.body.textContent ?? '').replace(/\s+/g, ' ')).toContain('상담 회신을 기다리지 마시고 국민권익위원회 상담전화');
+    const text = (document.body.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text).toContain('무료 첫 안내·상담 신청');
+    expect(text).toContain('국민권익위원회 상담전화(국번 없이 110)');
+    expect(text).toContain('이메일로 진단 결과 보내기');
   });
 });

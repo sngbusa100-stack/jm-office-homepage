@@ -487,3 +487,13 @@
 - [x] 단위/회귀 테스트 갱신 및 추가, `npm run check` 통과 확인
 - [x] 리뷰 에이전트 독립 검증·보완(Critical 1·Important 3·Minor 4 전건 반영) 및 `memory.md` 기록
 - [x] 커밋·푸시·운영 배포 — 주인님 "commit push하고 2단계 착수하자" (2026-12-14)
+
+## 2026-12-14 3단계: 진단 결과 수임 전환 강화(온라인·카톡·이메일·전화·복사·인쇄) 및 업무 상세 보강 (주인님 방향 지시)
+
+- [x] `src/pages/CheckResultPage.tsx` 개업 운영 중심 전환 강화: 긴급 상단에 사무소 전화·카카오톡·상담 우선 안내(110 보조), 하단에 온라인 상담(긴급 시 `priority=urgent`)·카카오톡 채널·이메일 문의(`mailto:` RFC 6068 CRLF·1800자 캡 자동 채움 + `trackContactClick('email')`)·체크리스트 복사(iOS/인앱 폴백 + `role="status"`)·인쇄/PDF 저장 추가
+- [x] `src/pages/ServicePage.tsx`·`src/data/services.ts`: 담당 행정사 신뢰 블록(`service-rep`)에 직접 수행·이동호 변호사 협업·`office.addressNote`/`office.parking`·무료 첫 안내/사전 견적 보강(모바일 전체 폭 분리), 출입국·비자 상세의 비자 진단센터 링크에 `?lang=ko` 직행 추가
+- [x] `src/app/AppRouter.tsx`·`src/styles/app.css`·`src/lib/pageMeta.ts`: 사전 렌더링 제외 화면(`CheckResultPage`) lazy 분리로 진입 JS 138.84KB 유지(136KiB 상한 준수), 인쇄용 `@media print` 카드 분할 방지·`.no-print`/`.print-only` 및 44px 터치 타깃 보강, `/services/*`·`/check` 갱신일 `2026-12-14` 반영
+- [x] 고수임 3대 분야(토지보상·영업정지/행정심판·출입국/기업비자) 90초 대표 설명 영상 촬영 대본 아티팩트 작성 및 금지 표현 0건 검증
+- [x] 단위/회귀 테스트 갱신·추가 및 `npm run check` 통과 확인 (865 통과, 가드 142 통과, 사전 렌더링 25개 경로, 배포 산출물 검증 통과)
+- [x] 리뷰 에이전트 독립 검증·보완(Critical 2·Important 5·Minor 6 전건 반영) 및 `memory.md` 기록
+- [x] 커밋·푸시·운영 배포 — 주인님 승인("커밋 푸시하고 4단계도 진행해", 2026-12-14)
