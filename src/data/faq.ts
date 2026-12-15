@@ -3,9 +3,21 @@ import { office } from './office';
 // 개업 전·후로 달라지는 답은 office.json isOpen 하나로 바뀐다(docs/2026-10-19-go-live-check-plan.md 2-2).
 const isOpen = office.isOpen;
 
+const intakeChannels = [
+  '온라인 상담 신청서',
+  office.kakaoChannelUrl ? '카카오톡 채널' : '',
+  office.email ? `이메일(${office.email})` : '',
+].filter(Boolean);
+const intakeChannelText = intakeChannels.length === 2
+  ? intakeChannels.join(' 또는 ')
+  : intakeChannels.join(', ');
+
 export const homeFaqs = [
   isOpen
-    ? { q: '상담은 어떻게 신청하나요?', a: `온라인 상담 신청서${office.kakaoChannelUrl ? ' 또는 카카오톡 채널' : ''}로 문의해 주세요. 접수 내용을 확인한 뒤 연락드립니다.` }
+    ? {
+      q: '상담은 어떻게 신청하나요?',
+      a: `${intakeChannelText}로 문의해 주세요. 전화 문의는 별도로 받지 않으며, 접수 내용을 확인한 뒤 연락드립니다.`,
+    }
     : { q: '상담은 언제부터 가능한가요?', a: '현재 개업 준비 중으로, 상담·수임 접수는 정식 개업 후 시작됩니다. 개업 전에는 셀프 진단과 분야별 가이드를 이용해 주세요.' },
   { q: '셀프 진단 결과는 얼마나 정확한가요?', a: '진단은 답변을 정리해 확인이 필요한 항목을 보여주는 일반 정보 도구입니다. 처분 결과나 인용 여부에 대한 판단이 아니며, 최종 판단은 관할 기관이 합니다.' },
   { q: '진단에서 입력한 내용이 저장되나요?', a: '답변은 현재 브라우저 세션에만 저장되며 탭을 닫으면 사라집니다. 상담을 신청하실 때 "셀프 진단 답변 함께 보내기"를 직접 선택하신 경우에만 상담 내용과 함께 전송됩니다.' },

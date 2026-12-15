@@ -1,5 +1,14 @@
 import { office } from './office';
 
+const inquiryChannels = [
+  '온라인 상담 신청서',
+  office.kakaoChannelUrl ? '카카오톡 채널' : '',
+  office.email ? '이메일' : '',
+].filter(Boolean);
+const inquiryChannelText = inquiryChannels.length === 2
+  ? inquiryChannels.join(' 또는 ')
+  : inquiryChannels.join(', ');
+
 export const processGuide = {
   headline: '의뢰 절차와 보수 안내',
   intro: '일을 맡기시기 전에 무엇을 하는지, 보수가 어떻게 정해지는지 먼저 알려 드립니다.',
@@ -9,7 +18,7 @@ export const processGuide = {
   steps: {
     title: '의뢰는 이렇게 진행됩니다',
     items: [
-      { title: '문의', detail: `온라인 상담 신청서${office.kakaoChannelUrl ? ' 또는 카카오톡 채널' : ''}로 상황을 알려 주세요. 통지서를 받으셨다면 받은 날짜부터 여쭙니다.` },
+      { title: '문의', detail: `${inquiryChannelText}로 상황을 알려 주세요. 전화 문의는 별도로 받지 않으며, 통지서를 받으셨다면 받은 날짜부터 여쭙니다.` },
       { title: '첫 안내', detail: '기한과 진행할 수 있는 절차를 먼저 말씀드립니다. 첫 안내에는 비용이 들지 않습니다.' },
       { title: '범위와 보수 안내', detail: '맡을 일과 일정, 보수를 견적서로 먼저 드립니다.' },
       { title: '계약', detail: '견적서를 보시고 결정하시면 위임계약서를 쓰고 일을 시작합니다.' },

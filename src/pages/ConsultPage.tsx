@@ -192,7 +192,9 @@ function CopyInquiryId({ id }: { id: string }) {
 
 export function ConsultPage() {
   const accepting = isAcceptingRequests(office);
-  const kakaoUrl = getKakaoIntakeUrl();
+  const kakaoUrl = accepting ? office.kakaoChannelUrl : null;
+  const emailAddr = accepting ? office.email : null;
+  const openChannelsText = ['온라인 신청', kakaoUrl ? '카카오톡' : '', emailAddr ? '이메일' : ''].filter(Boolean).join('·');
   // 사전 렌더링(Node)된 폼은 스크립트가 붙기 전까지 막아 둔다. 그대로 제출되면
   // 브라우저 기본 GET으로 성함·연락처가 주소창·서버 기록에 남고 접수도 되지 않는다.
   const formEnabled = accepting && typeof window !== 'undefined';
@@ -354,7 +356,7 @@ export function ConsultPage() {
     }
   }
 
-  const hasDirectChannel = Boolean(office.phone || kakaoUrl);
+  const hasDirectChannel = Boolean(kakaoUrl || emailAddr);
   const urgentNotice = (
     <section className="card level-urgent">
       <h2>기한이 임박했다면 기다리지 마세요</h2>
@@ -363,22 +365,22 @@ export function ConsultPage() {
           처분·이의신청·체류 만료 기한이 얼마 남지 않았다면
           {hasDirectChannel ? (
             <>
-              {office.phone ? (
-                <>
-                  {' '}사무소 전화(
-                  <a
-                    href={`tel:${office.phone.replace(/[^0-9+]/g, '')}`}
-                    onClick={() => trackContactClick('phone', funnelDomain)}
-                  >
-                    {office.phone}
-                  </a>
-                  )
-                </>
-              ) : ''}
               {kakaoUrl ? (
                 <>
-                  {office.phone ? '나 ' : ' '}
+                  {' '}
                   <a href={kakaoUrl} target="_blank" rel="noopener noreferrer">카카오톡 채널</a>
+                </>
+              ) : ''}
+              {emailAddr ? (
+                <>
+                  {kakaoUrl ? '이나 ' : ' '}이메일(
+                  <a
+                    href={`mailto:${emailAddr}`}
+                    onClick={() => trackContactClick('email', funnelDomain)}
+                  >
+                    {emailAddr}
+                  </a>
+                  )
                 </>
               ) : ''}
               로 바로 연락하시거나 온라인 상담 신청서에서 기한 항목을 표시해 접수해 주세요. 기한과 대응 여부부터 우선 확인해 드립니다.
@@ -425,7 +427,32 @@ export function ConsultPage() {
               : <p className="note">준비 중입니다.</p>}
           </article>
         </div>
-        <p className="note">접수 내용을 대표 행정사가 직접 확인한 뒤, 영업일 기준 24시간 이내(기한 임박 사안은 당일 우선)에 연락드립니다.</p>
+        {office.email && (
+          <article className="card consult-email-card">
+            <h3>이메일</h3>
+            {emailAddr ? (
+              <>
+                <p className="note">
+                  통지서 사본이나 서류 사진이 있다면 주민등록번호 등 고유식별·민감정보를 가려 이메일({emailAddr})로 보내 주세요.
+                </p>
+                <a
+                  className="button button--ghost"
+                  href={`mailto:${emailAddr}`}
+                  onClick={() => trackContactClick('email', funnelDomain)}
+                >
+                  이메일로 문의
+                </a>
+              </>
+            ) : (
+              <p className="note">개업 후 문의하실 수 있습니다.</p>
+            )}
+          </article>
+        )}
+        <p className="note consult-channel-note">
+          {accepting
+            ? `전화 문의는 별도로 받지 않으며, ${openChannelsText}${openChannelsText.endsWith('이메일') ? '로' : '으로'} 접수해 주시면 대표 행정사가 직접 확인한 뒤 영업일 기준 24시간 이내(기한 임박 사안은 당일 우선)에 연락드립니다.`
+            : '전화 문의는 별도로 받지 않으며, 개업 후 온라인으로 접수하실 수 있습니다.'}
+        </p>
       </section>
 
       {urgentEntry && urgentNotice}
@@ -537,7 +564,8 @@ export function ConsultPage() {
           <span>개인정보 수집·이용에 동의합니다 — 수집 항목: 이름·전화번호·이메일(선택)·분야·문의 글, 기한 질문의 답(답한 경우),
           함께 보내기를 고른 경우 진단 답변, 출입국·비자 분야는 위 질문의 답(선택 항목은 답한 경우만). 목적: 상담 회신. 보관: 처리 완료 후 120일 뒤 파기.
           국외 이전: 접수 서버·저장소 Vercel·Upstash(미국), 접수 알림 Telegram에 처리를 맡깁니다.
-          동의하지 않으실 수 있으나, 이 경우 온라인 신청은 접수되지 않습니다. {kakaoUrl && '카카오톡 채널로도 문의하실 수 있습니다. '}선택 항목은 답하지
+          동의하지 않으실 수 있으나, 이 경우 온라인 신청은 접수되지 않습니다.{' '}
+          {alternativeIntakeNotice()}선택 항목은 답하지
           않아도 상담을 받으실 수 있습니다. 자세한 내용은 <a href="/privacy">개인정보처리방침</a>을 확인해 주세요.</span>
         </label>
         <button
@@ -576,13 +604,19 @@ export function ConsultPage() {
   );
 }
 
-function getKakaoIntakeUrl() {
-  return office.isOpen ? office.kakaoChannelUrl : null;
+function alternativeIntakeNotice(): string {
+  if (!office.isOpen) return '';
+  const parts = [
+    office.kakaoChannelUrl ? '카카오톡 채널' : '',
+    office.email ? `이메일(${office.email})` : '',
+  ].filter(Boolean);
+  return parts.length ? `${parts.join(' 또는 ')}로도 문의하실 수 있습니다. ` : '';
 }
 
 /** 전송 실패 안내(CV-12). */
 export function submitErrorMessage(kind: SubmitErrorKind): string {
-  const alternative = getKakaoIntakeUrl() ? ' 카카오톡 채널로도 문의하실 수 있습니다.' : '';
+  const alt = alternativeIntakeNotice().trim();
+  const alternative = alt ? ` ${alt}` : '';
   switch (kind) {
     case 'closed':
       return `지금은 홈페이지 접수를 받지 않고 있습니다.${alternative}`;

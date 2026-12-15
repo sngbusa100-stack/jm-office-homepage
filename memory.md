@@ -342,10 +342,19 @@ PC 관리자 화면은 켤 때 읽은 코드와 응대 견본을 계속 쓴다. 
 - `ServicePage.tsx`·`services.ts`·`pageMeta.ts`: 담당 행정사 블록(`.service-rep`)에 이동호 변호사 협업·`office.addressNote`/`office.parking`·무료 첫 안내/견적서 안내를 카드 전체 폭 목록으로 배치(모바일 360px 여백 해소). 한국어 출입국 상세·비자 카드 링크에 `?lang=ko` 추가(푸터 외국어 링크 `jm_main_lang`은 유지). `/services/*` 및 `/check` 갱신일 `2026-12-14` 반영.
 - 90초 대표 영상 대본 가이드 아티팩트 작성 및 독립 리뷰 에이전트 지적(Critical 2·Important 5·Minor 6: 대본 내 미등록 대행기관 명칭 제거·5개 언어 정정·서류 이메일 접수 방침 일치, `mailto:` CRLF/길이 계산, iOS 복사 폴백, 모바일 `.service-rep__points` 배치, `breadcrumbs.test.tsx` 비동기 대기 등) 전건 보완 후 `npm run check` 재통과. 커밋 `cbf57fb`·푸시 및 `ego-browser` 운영 실검증 완료.
 
-## 2026-12-14 4단계: 주간 전환·콘텐츠(`utm_content`) 피드백 리포트 및 소액 광고 운영 플레이북 (커밋·운영 배포 완료)
+## 2026-12-14 4단계: 주간 전환·콘텐츠(`utm_content`) 피드백 리포트 및 소액 광고 운영 플레이북 (커밋 `aef3626`·운영 배포 완료)
 
 - 주인님 승인("커밋 푸시하고 4단계도 진행해"). 신규 백엔드 API·외부 스크립트·CSP/개인정보처리방침 변경 없이 `/admin` 기존 데이터(`items`·`funnel`)만으로 채널·글(`utm_content`)·캠페인(`utm_campaign`)별 문의/수임 피드백 루프를 구축.
 - `src/lib/conversionReport.ts`: 최근 7/30/90일(KST, `until` 단일 기준일로 문의·퍼널 창 강제 일치) 동안 유입 채널별(지도 `place` 분리 포함)·글(`utm_content` 대소문자/개행 정규화, 상위 10개)·캠페인(`utm_campaign` 상위 10개)·분야별 문의/수임 집계 및 비식별 요약(`formatWeeklyFeedbackText`, 이름·전화·이메일·사건 원문·접수번호 미포함) 구현. `localStatus === 'closed' && localCloseReason === 'not_engaged'`는 수임에서 제외.
 - `src/components/AdminConversionReport.tsx`·`AdminPage.tsx`·`app.css`: 지연 로딩되는 `/admin` 하단에 배치해 공개 진입 JS 0바이트 증가(138.84KB 유지). 1클릭 요약 복사 + 복사 실패 시 `role="status"` 알림 및 수동 복사 `<textarea readOnly>` 폴백 제공. `.grid-2` `minmax(0, 1fr)` 및 `.admin-stat-list li` `overflow-wrap: anywhere` 적용.
 - 소액 광고·주간 피드백 운영 플레이북 아티팩트(`phase4_ad_and_weekly_loop_playbook.md`) 작성: 다국어 비자 광고·리타게팅·네이버 파워링크·지도 프로필 표준 UTM 링크, 월 10만 원 실험 기준, 영어·베트남어·한국어 법령 준수 카피, 매주 월요일 10분 루틴 정리.
-- 독립 리뷰 에이전트 지적(Critical 1: 영문 `Attorney` → `Jungmyung Administrative Office (Licensed Administrative Agent)` 정정, Important 6: `until` 일치·`not_engaged` 제외·대소문자/개행 UTM 정규화·복사 실패 폴백·`--jm_visa_precheck` 접미사 안내·베트남어 공식 상호/변호사 협업 표현 통일, Minor 5) 전건 반영 후 `npm run check` 재통과(874 통과·가드 144 통과·사전 렌더링 25개 경로·금지 표현 0건). 커밋·푸시·배포는 주인님 승인 대기.
+- 독립 리뷰 에이전트 지적 전건 반영 후 `npm run check` 재통과. 커밋 `aef3626`·푸시 및 운영 반영 확인 완료.
+
+## 2026-12-15 홈페이지 문의 창구 통일 — 전화 문의 제외, 온라인·카카오톡·이메일 전용 (커밋·운영 배포 완료)
+
+- 주인님 지시("홈페이지도 전화 문의 없이 온라인·카카오톡·이메일로 맞춰 줘"). 네이버 블로그 고정 공지글·네이버 플레이스 공지·카카오톡 채널 소식과 정책을 통일했다.
+- `ConsultPage.tsx`: 긴급 안내에서 사무소 전화(`tel:`)를 제거하고 카카오톡 채널·이메일(`trackContactClick('email')`)·온라인 신청서를 우선 안내. 상담 채널(`#channels`)에 이메일 카드(`.consult-email-card`)와 전화 문의 미운영 안내 추가. 동의 거부·전송 실패 대안(`submitErrorMessage`)도 카카오톡·이메일(개업 후 있을 때만)로 보강.
+- `CheckResultPage.tsx`: 긴급 상단 배너·체크리스트 복사 텍스트·인쇄 하단(`.print-only`)에서 사무소 전화 제거 → 카카오톡·이메일·온라인 통일(개업 전 가드·활성 채널 조사 보정 포함).
+- `faq.ts`·`process.ts`·`LocationPage.tsx`·`pageMeta.ts`·`app.css`: 홈 FAQ 1번, `/process` 1단계 '문의', `/location` 연락처에 온라인·카카오톡·이메일 및 전화 문의 미운영 안내 반영. `/`, `/process`, `/consult`, `/location` 갱신일 `2026-12-15` 반영.
+- 사업자·법정 고지·검색엔진 구조화 데이터(`Footer.tsx`, `PrivacyPage.tsx`, `OfficeStructuredData.tsx`)의 사무소 대표번호는 유지.
+- 독립 리뷰어 지적(Critical 0·Important 3·Minor 5: 개업 전/선택값 누락 가드, `/process`·동의/장애 대안 이메일 반영, 조사 처리, 카드/안내 간격, 테스트 보강) 전건 반영 후 `npm run check` 재통과(874 통과·가드 144 통과·사전 렌더링 25개 경로·금지 표현 0건). 커밋·푸시·배포는 주인님 승인 대기.

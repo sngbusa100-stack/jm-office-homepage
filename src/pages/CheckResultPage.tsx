@@ -42,10 +42,13 @@ function buildChecklistText(
     lines.push('');
   }
   lines.push('--- 정명 행정사사무소 문의 안내 ---');
-  if (office.phone) lines.push(`전화: ${office.phone}`);
-  if (office.email) lines.push(`이메일(서류 첨부 가능): ${office.email}`);
+  if (office.isOpen && office.email) lines.push(`이메일(서류 첨부 가능): ${office.email}`);
   if (office.isOpen && office.kakaoChannelUrl) lines.push(`카카오톡 채널: ${office.kakaoChannelUrl}`);
   lines.push(`온라인 상담 신청: ${SITE_URL}${consultPath}`);
+  if (office.isOpen) {
+    const channels = ['온라인', office.kakaoChannelUrl ? '카카오톡' : '', office.email ? '이메일' : ''].filter(Boolean).join('·');
+    lines.push(`※ 전화 문의는 별도로 받지 않으며, ${channels}${channels.endsWith('이메일') ? '로' : '으로'} 문의해 주세요.`);
+  }
   lines.push('※ 이 결과는 일반 정보이며 최종 판단은 관할 기관이 합니다.');
   return lines.join('\n');
 }
@@ -212,29 +215,27 @@ export function CheckResultPage() {
             <>
               <p>
                 법정 기한이나 마감일을 먼저 확인해야 하는 항목이 있습니다.{' '}
-                {office.phone && (
+                {kakaoUrl && (
+                  <a href={kakaoUrl} target="_blank" rel="noopener noreferrer">카카오톡 채널</a>
+                )}
+                {mailtoHref && office.email && (
                   <>
-                    사무소 전화(
+                    {kakaoUrl ? '이나 ' : ''}
+                    이메일(
                     <a
-                      href={`tel:${office.phone.replace(/[^0-9+]/g, '')}`}
-                      onClick={() => trackContactClick('phone', definition.domain)}
+                      href={mailtoHref}
+                      onClick={() => trackContactClick('email', definition.domain)}
                     >
-                      {office.phone}
+                      {office.email}
                     </a>
                     )
                   </>
                 )}
-                {kakaoUrl && (
-                  <>
-                    {office.phone ? '나 ' : ''}
-                    <a href={kakaoUrl} target="_blank" rel="noopener noreferrer">카카오톡 채널</a>
-                  </>
-                )}
-                {(office.phone || kakaoUrl) ? '로 바로 연락하시거나 ' : ''}
+                {(kakaoUrl || mailtoHref) ? '로 바로 연락하시거나 ' : ''}
                 아래 <strong>무료 첫 안내·상담 신청</strong>으로 접수해 주시면 기한과 대응 여부부터 우선 확인해 드립니다.
               </p>
               <p className="note">
-                공적 기관의 즉시 안내가 필요한 경우 국민권익위원회 상담전화(국번 없이 110) 또는 관할 기관에서도 확인하실 수 있습니다.
+                전화 문의는 별도로 받지 않습니다. 공적 기관의 즉시 안내가 필요한 경우 국민권익위원회 상담전화(국번 없이 110) 또는 관할 기관에서도 확인하실 수 있습니다.
               </p>
             </>
           ) : (
@@ -324,10 +325,19 @@ export function CheckResultPage() {
       <section className="print-only" aria-label="사무소 연락처 인쇄 안내">
         <h2>정명(正明) 행정사사무소 문의 안내</h2>
         <p>
-          {office.phone && <>전화: {office.phone} | </>}
-          {office.email && <>이메일: {office.email} | </>}
+          {office.isOpen && office.email && <>이메일(서류 첨부): {office.email} | </>}
+          {kakaoUrl && <>카카오톡 채널: {kakaoUrl} | </>}
           온라인 상담: {SITE_URL}{consultPath}
         </p>
+        {office.isOpen && (
+          <p>
+            전화 문의는 별도로 받지 않으며,{' '}
+            {(() => {
+              const channels = ['온라인', kakaoUrl ? '카카오톡' : '', office.email ? '이메일' : ''].filter(Boolean).join('·');
+              return `${channels}${channels.endsWith('이메일') ? '로' : '으로'}`;
+            })()} 문의해 주세요.
+          </p>
+        )}
         {office.address && <p>오시는 길: {office.address}</p>}
       </section>
     </div>

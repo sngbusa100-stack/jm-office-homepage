@@ -22,7 +22,8 @@ describe('오시는 길', () => {
     expect(main.getByRole('link', { name: '온라인 상담 신청' })).toHaveAttribute('href', '/consult');
     expect(main.getByRole('link', { name: '카카오톡으로 문의' })).toHaveAttribute('href', office.kakaoChannelUrl);
     if (path === '/process') {
-      expect(main.getByText(/온라인 상담 신청서 또는 카카오톡 채널로 상황을 알려 주세요/)).toBeInTheDocument();
+      expect(main.getByText(/온라인 상담 신청서, 카카오톡 채널, 이메일로 상황을 알려 주세요/)).toBeInTheDocument();
+      expect(main.getByText(/전화 문의는 별도로 받지 않으며/)).toBeInTheDocument();
     }
   });
 
@@ -52,6 +53,7 @@ describe('오시는 길', () => {
     expect(main.queryByRole('link', { name: '02-899-1849' })).toBeNull();
     expect(main.getByText(/02-897-6254/)).toBeInTheDocument();
     expect(main.getByRole('link', { name: 'jungmyungoffice@naver.com' })).toHaveAttribute('href', 'mailto:jungmyungoffice@naver.com');
+    expect(main.getByText(/전화 문의는 별도로 받지 않으며/)).toBeInTheDocument();
   });
 
   it('상담 시간과 주차 안내를 보여준다(2026-11-02 주인님 지정 값)', () => {

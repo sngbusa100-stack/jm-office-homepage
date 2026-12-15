@@ -118,13 +118,14 @@ describe('C19 상담 전송 실패를 종류별로 안내(CV-12)', () => {
     await expect(submitConsult('/api/consult', payload as never)).resolves.toEqual({ status: 'error', kind: 'outage' });
   });
 
-  it('접수 닫힘만 "받지 않고 있습니다", 카카오는 채널이 있을 때만 말한다', () => {
+  it('접수 닫힘만 "받지 않고 있습니다", 전화는 권하지 않고 카카오·이메일은 개업 후 있을 때만 말한다', () => {
     expect(submitErrorMessage('closed')).toContain('받지 않고 있습니다');
     expect(submitErrorMessage('retry')).toContain('다시 눌러');
     expect(submitErrorMessage('outage')).not.toContain('받지 않고');
     for (const kind of ['closed', 'storage', 'outage'] as const) {
-      expect(submitErrorMessage(kind)).not.toMatch(/전화|이메일/);
+      expect(submitErrorMessage(kind)).not.toMatch(/전화/);
       expect(submitErrorMessage(kind).includes('카카오톡')).toBe(office.isOpen && Boolean(office.kakaoChannelUrl));
+      expect(submitErrorMessage(kind).includes('이메일')).toBe(office.isOpen && Boolean(office.email));
     }
   });
 });

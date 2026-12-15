@@ -173,18 +173,20 @@ describe('개업 전 연락처 공개', () => {
     expect(footer.queryByText(/null/)).toBeNull();
   });
 
-  it('온라인·카카오톡 접수와 오시는 길을 안내한다', () => {
+  it('온라인·카카오톡·이메일 접수와 오시는 길을 안내하고 상담 채널에는 전화 링크를 두지 않는다', () => {
     renderAt('/consult');
     const main = within(screen.getByRole('main'));
     const channels = within(main.getByRole('region', { name: '상담 채널' }));
-    expect(channels.getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual(['온라인 신청', '카카오톡 채널']);
-    expect(channels.getAllByRole('link').some(link => /^(tel:|mailto:)/.test(link.getAttribute('href') ?? ''))).toBe(false);
+    expect(channels.getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual(['온라인 신청', '카카오톡 채널', '이메일']);
+    expect(channels.getAllByRole('link').some(link => (link.getAttribute('href') ?? '').startsWith('tel:'))).toBe(false);
     expect(main.getByRole('textbox', { name: /통화 가능한 시간대.*선택/ })).toHaveAttribute('name', 'message');
-    // 2026-11-19 카카오톡 채널 개설: 채팅 주소로 바로 연결한다.
+    // 2026-11-19 카카오톡 채널 개설 + 2026-12-15 이메일 전용 문의 통일
     if (office.isOpen) {
       expect(channels.getByRole('link', { name: '카카오톡으로 문의' })).toHaveAttribute('href', 'https://pf.kakao.com/_KxhlvX/chat');
+      expect(channels.getByRole('link', { name: '이메일로 문의' })).toHaveAttribute('href', 'mailto:jungmyungoffice@naver.com');
     } else {
       expect(channels.queryByRole('link', { name: '카카오톡으로 문의' })).toBeNull();
+      expect(channels.queryByRole('link', { name: '이메일로 문의' })).toBeNull();
     }
     expect(main.queryByText('개업 후 공개됩니다.')).toBeNull();
 

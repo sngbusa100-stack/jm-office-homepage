@@ -1011,6 +1011,9 @@ th { background: var(--surface-muted); font-weight: 700; }
 .service-landing > details + aside { margin-top: 52px; }
 /* 상담 채널 제목과 첫 카드 사이(다른 구역 제목 아래 여백과 같게) */
 #channels { margin-bottom: 18px; }
+.consult-email-card { margin-top: 20px; }
+.consult-channel-note { margin-top: 12px; }
+.level-urgent .note { margin-top: 10px; }
 
 /* --- 모바일 누르는 영역 44px 이상 (A6) ---
    PC 모양은 그대로 두고 모바일에서만 누르는 높이를 늘린다. 줄 높이는 음수 margin으로 유지한다. */

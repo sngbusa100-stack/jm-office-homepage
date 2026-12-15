@@ -42,6 +42,15 @@ export function LocationPage() {
         {office.email && (
           <p>이메일 <a href={`mailto:${office.email}`} onClick={() => trackContactClick('email')}>{office.email}</a></p>
         )}
+        {office.isOpen && (
+          <p className="note consult-channel-note">
+            전화 문의는 별도로 받지 않으며,{' '}
+            {(() => {
+              const channels = ['온라인 상담', office.kakaoChannelUrl ? '카카오톡' : '', office.email ? '이메일' : ''].filter(Boolean).join('·');
+              return `${channels}${channels.endsWith('이메일') ? '로' : '으로'}`;
+            })()} 문의해 주세요.
+          </p>
+        )}
       </section>
     </div>
   );

@@ -67,16 +67,16 @@ const STATIC_META: Record<string, Pick<PageMeta, 'title' | 'description'>> = {
  * 초기값: 해당 페이지와 그 내용을 담은 데이터 파일의 마지막 커밋 날짜 중 최근 것(2026-11-12).
  */
 export const PAGE_UPDATED_AT: Record<string, string> = {
-  '/': '2026-12-14',
+  '/': '2026-12-15',
   '/about': '2026-12-14',
   '/why': '2026-10-19',
-  '/process': '2026-11-25',
+  '/process': '2026-12-15',
   '/services': '2026-11-02',
   '/check': '2026-12-14',
-  '/consult': '2026-12-14',
+  '/consult': '2026-12-15',
   '/privacy': '2026-11-25',
   '/disclaimer': '2026-10-19',
-  '/location': '2026-11-25',
+  '/location': '2026-12-15',
   '/services/license': '2026-12-14',
   '/services/immigration': '2026-12-14',
   '/services/documents': '2026-12-14',

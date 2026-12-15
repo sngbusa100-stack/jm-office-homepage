@@ -44,10 +44,11 @@ describe('개업 뒤 화면 문구', () => {
     expect(text).toContain('행정사 등록번호 TEST-1');
   });
 
-  it('홈 FAQ는 상담 신청 방법을 안내한다', () => {
+  it('홈 FAQ는 온라인·카카오톡·이메일 상담 신청 방법을 안내한다', () => {
     const text = visibleText(renderPage('/'));
     expect(text).toContain('상담은 어떻게 신청하나요?');
-    expect(text).toContain('온라인 상담 신청서 또는 카카오톡 채널로 문의해 주세요.');
+    expect(text).toContain('온라인 상담 신청서, 카카오톡 채널, 이메일(');
+    expect(text).toContain('전화 문의는 별도로 받지 않으며');
   });
 
   it('개인정보처리방침은 사이트 상담 신청, 전화·이메일·카카오톡 채널·방문 상담, 위임 업무에 적용된다고 적는다', () => {

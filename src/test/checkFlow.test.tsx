@@ -55,9 +55,13 @@ describe('진단 흐름', () => {
     expect(stored['dui-refusal']).toBe('yes');
   });
 
-  it('긴급 답변이 있으면 결과 상단에 긴급 확인과 110 안내가 나오고 priority=urgent로 상담 연결된다', async () => {
+  it('긴급 답변이 있으면 결과 상단에 전화 없이 카카오톡·이메일·110 안내가 나오고 priority=urgent로 상담 연결된다', async () => {
     await finishDui({ 'dui-disposition': 'revoke', 'dui-elapsed': 'over90' });
-    expect(screen.getByRole('heading', { name: /지금 바로 확인이 필요합니다/ })).toBeInTheDocument();
+    const urgentHeading = screen.getByRole('heading', { name: /지금 바로 확인이 필요합니다/ });
+    const urgentSection = urgentHeading.closest('section') as HTMLElement;
+    expect(urgentSection.querySelector('a[href^="tel:"]')).toBeNull();
+    const urgentEmailLink = urgentSection.querySelector('a[href^="mailto:"]') as HTMLAnchorElement | null;
+    expect(urgentEmailLink).not.toBeNull();
     expect(screen.getAllByText(/110/).length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: /이 진단 결과로 무료 첫 안내·상담 신청/ })).toHaveAttribute(
       'href',
@@ -65,6 +69,8 @@ describe('진단 흐름', () => {
     );
     const emailLink = screen.getByRole('link', { name: /이메일로 진단 결과 보내기/ });
     const href = emailLink.getAttribute('href') ?? '';
+    expect(urgentEmailLink?.getAttribute('href')).toBe(href);
+    expect(document.querySelector('.print-only')?.textContent).not.toContain('02-899-1849');
     expect(href).toMatch(/^mailto:jungmyungoffice@naver\.com\?/);
     expect(href).toContain('%0D%0A');
     expect(href.length).toBeLessThanOrEqual(1800);
@@ -96,6 +102,8 @@ describe('진단 흐름', () => {
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(writeText.mock.calls[0][0]).toContain('정명 행정사사무소 3분 셀프 진단 결과');
     expect(writeText.mock.calls[0][0]).toContain('받은 기한은 없어요');
+    expect(writeText.mock.calls[0][0]).not.toContain('02-899-1849');
+    expect(writeText.mock.calls[0][0]).toContain('전화 문의는 별도로 받지 않으며');
     expect(await screen.findByRole('button', { name: '복사했습니다' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(/클립보드에 복사했습니다/);
 

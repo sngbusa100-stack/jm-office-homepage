@@ -506,3 +506,12 @@
 - [x] 단위/통합 테스트 추가(`conversionReport.test.ts`, `adminPage.test.tsx`) 및 `npm run check` 통과 확인 (874 통과, 가드 144 통과, 사전 렌더링 25개 경로, 배포 산출물 검증 통과)
 - [x] 리뷰 에이전트 독립 검증·보완(Critical 1·Important 6·Minor 5 전건 반영) 및 `memory.md` 기록
 - [x] 커밋·푸시·운영 배포 — 주인님 승인("4단계 커밋 푸시하고 ... 다음 할 거 진행하자", 2026-12-14)
+
+## 2026-12-15 홈페이지 문의 창구 통일 (전화 문의 제외, 온라인·카카오톡·이메일 전용)
+
+- [x] `src/pages/ConsultPage.tsx`: 긴급 안내에서 사무소 전화(`tel:`) 제거 → 카카오톡·이메일(`trackContactClick('email')`)·온라인 신청서 우선 안내, 상담 채널에 이메일 카드 추가 및 "전화 문의 미운영" 명시(개업 전·선택값 누락 가드 및 동의/장애 대안 안내 포함)
+- [x] `src/pages/CheckResultPage.tsx`: 긴급 상단 배너·체크리스트 복사 텍스트·인쇄 하단 안내에서 사무소 전화 제거 → 카카오톡·이메일·온라인 상담 통일(개업 전 가드 및 조사 보정 포함)
+- [x] `src/data/faq.ts`·`src/data/process.ts`·`src/pages/LocationPage.tsx`·`src/styles/app.css`·`src/lib/pageMeta.ts`: 홈 FAQ·의뢰 절차 1단계·오시는 길에 온라인·카카오톡·이메일 문의 및 전화 문의 미운영 안내 반영, 간격 보정 및 갱신일 `2026-12-15` 반영
+- [x] 단위/회귀 테스트 갱신(`officeContact`, `consultPage`, `checkFlow`, `goLiveWording.open`, `locationPage`, `openingPrep`) 및 `npm run check` 통과 확인 (874 통과, 가드 144 통과, 사전 렌더링 25개 경로, 배포 산출물 검증 통과)
+- [x] 리뷰 에이전트 독립 검증·보완(Critical 0·Important 3·Minor 5 전건 반영) 및 `memory.md` 기록
+- [x] 커밋·푸시·운영 배포 — 주인님 승인("커밋 푸시하고 사업자 기본 정보에 전화는 일단 올려야 될 것 같아", 2026-12-15)
