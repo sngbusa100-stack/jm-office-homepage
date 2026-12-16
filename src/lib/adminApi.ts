@@ -133,14 +133,21 @@ export function adminEndpoint(): string | null {
   return office.formEndpoint.replace(/\/consult$/, '/admin');
 }
 
-export async function loginAdmin(password: string): Promise<AdminResult<string>> {
+/**
+ * 비밀번호 로그인. deviceKey는 '이 기기에서 로그인 유지'로 받아 둔 기억한 기기 키이며,
+ * 남이 시도를 채워 전체 로그인이 잠겨도 이 기기는 로그인할 수 있게 해 준다(api/_admin-password.mjs).
+ */
+export async function loginAdmin(
+  password: string,
+  deviceKey?: string | null,
+): Promise<AdminResult<{ sessionToken: string; deviceKey: string | null }>> {
   const endpoint = adminEndpoint();
   if (!endpoint) return { ok: false, error: 'no_endpoint' };
   try {
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password }),
+      body: JSON.stringify(deviceKey ? { password, deviceKey } : { password }),
       redirect: 'error',
       cache: 'no-store',
     });
@@ -152,7 +159,8 @@ export async function loginAdmin(password: string): Promise<AdminResult<string>>
     if (data?.ok !== true || typeof data.sessionToken !== 'string' || !data.sessionToken) {
       return { ok: false, error: 'server' };
     }
-    return { ok: true, value: data.sessionToken };
+    const issuedDeviceKey = typeof data.deviceKey === 'string' && data.deviceKey ? data.deviceKey : null;
+    return { ok: true, value: { sessionToken: data.sessionToken, deviceKey: issuedDeviceKey } };
   } catch {
     return { ok: false, error: 'network' };
   }
