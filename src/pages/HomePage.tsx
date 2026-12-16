@@ -12,6 +12,7 @@ import { RepresentativeBadge } from '../components/RepresentativeBadge';
 import { PromiseList } from '../components/PromiseList';
 import { ProcessFeeCard } from '../components/ProcessFeeCard';
 import { ServiceAreaGrid } from '../components/ServiceAreaGrid';
+import { HANDOFF_BENEFIT, exampleCases, handoffFlows } from '../data/handoff';
 
 // 비용을 시작 전에 글로 안내하는 단계는 FAQ "비용은 어떻게 되나요?"·/process 페이지의 견적서 안내와 같은 약속이다.
 const processSteps = [
@@ -23,7 +24,8 @@ const processSteps = [
 
 const HERO_SLIDES = [
   {
-    src: '/images/hero-skyline-twilight.jpg',
+    // 2026-12-16 2차 보완: 첫 배경은 실제 입구 간판 사진(촬영 정보 지움)
+    src: '/images/hero-signboard.jpg',
     caption: '영업정지·면허취소 통지서부터 인허가까지. 행정심판에서 끝나지 않고, 소송·등기까지 한\u00A0사무실에서 이어갑니다.',
   },
   {
@@ -156,6 +158,47 @@ export function HomePage() {
           <Link className="text-link" to="/services">전체 업무 보기</Link>
         </div>
         <ServiceAreaGrid headingLevel="h3" />
+      </section>
+
+      <section className="section section--tinted" aria-labelledby="flow-heading" data-reveal>
+        <div className="page-shell">
+          <div className="section-heading section-heading--row">
+            <h2 id="flow-heading">이렇게 이어집니다</h2>
+            <Link className="text-link" to="/about#partners">함께하는 분들 보기</Link>
+          </div>
+          <div className="grid-2 flow-grid">
+            {handoffFlows.map((flow) => (
+              <article className="card flow-card" key={flow.title}>
+                <h3>{flow.title}</h3>
+                <ol className="flow-steps">
+                  {flow.steps.map((step) => (
+                    <li key={step.work}>{step.work} <span className="flow-steps__who">{step.who}</span></li>
+                  ))}
+                </ol>
+                <p className="flow-card__benefit">{HANDOFF_BENEFIT}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section page-shell" aria-labelledby="examples-heading" data-reveal>
+        <div className="section-heading">
+          <h2 id="examples-heading">진행 예시</h2>
+          <p className="note">아래는 진행 과정을 보여 드리려고 만든 예시이며, 실제 사건이 아닙니다. 결과는 사안마다 다릅니다.</p>
+        </div>
+        <div className="grid-3 example-grid">
+          {exampleCases.map((example) => (
+            <article className="card example-card" key={example.title}>
+              <span className="example-card__tag">예시</span>
+              <h3>{example.title}</h3>
+              <p>{example.situation}</p>
+              <ol className="example-card__steps">
+                {example.steps.map((step) => <li key={step}>{step}</li>)}
+              </ol>
+            </article>
+          ))}
+        </div>
       </section>
 
       <section className="section section--hub check-hub" aria-labelledby="check-heading" data-reveal>

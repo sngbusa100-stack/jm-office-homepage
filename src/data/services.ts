@@ -13,6 +13,7 @@ export interface Service {
   seoTitle?: string;           // 검색 결과 제목용(화면 제목과 별개)
   metaDescription?: string;    // 검색 결과 설명용
   short: string;               // 홈 카드용 한 줄
+  handoffNote: string;         // '담당 행정사' 칸의 이어짐 문구(2026-12-16 지시서)
   headline: string;            // 상세 페이지 제목
   target: string[];            // 이런 분께 필요합니다
   process: string[];           // 진행 절차
@@ -34,6 +35,7 @@ export interface Service {
 export const services: Service[] = [
   {
     slug: 'license',
+    handoffNote: '인허가 뒤 필요한 등기는 같은 사무실 김명선 사무장이 바로 이어서 맡습니다.',
     seoTitle: '인허가 신청 대행: 공장등록·비영리법인 설립허가·영업 인허가 반려 대응',
     metaDescription: '공장등록, 비영리법인 설립허가, 영업 인허가 신청을 준비 중이거나 반려·보완 요구를 받았다면 요건과 서류부터 점검하세요. 광명역(KTX) 앞 정명 행정사사무소.',
     name: '인허가 대리',
@@ -64,6 +66,7 @@ export const services: Service[] = [
   },
   {
     slug: 'immigration',
+    handoffNote: '소송이 필요하면 같은 사무실 이동호 변호사에게 바로 이어서 상담받으실 수 있습니다.',
     seoTitle: '외국인 비자 발급·연장·체류자격 변경(E-7·F-6·F-5)',
     metaDescription: '외국인 비자 발급·연장과 체류자격 변경에 필요한 요건과 서류를 확인합니다. 비자별 사전 진단은 5개 언어로 제공합니다. 광명역(KTX) 앞 정명 행정사사무소.',
     name: '출입국 · 비자',
@@ -109,6 +112,7 @@ export const services: Service[] = [
     // 2026-11-25 주인님 지정 범위: 개발행위허가, 농지전용, 토지분할. 조문은 같은 날 law.go.kr 현행판과 대조했다
     // (docs/2026-11-25-land-development-page.md). 상담 분야는 기존 '인허가'(permit)를 쓴다 — 접수 계약·로컬 연동을 바꾸지 않기 위해서다.
     slug: 'land-development',
+    handoffNote: '허가·분할 뒤 필요한 등기는 같은 사무실 김명선 사무장이 바로 이어서 맡습니다.',
     seoTitle: '개발행위허가·농지전용허가·토지분할 신청 준비와 서류',
     metaDescription: '토지에 건물을 짓거나 땅을 깎고 메우려면 개발행위허가, 농지라면 농지전용허가, 땅을 나누려면 토지분할 허가와 분할신청이 필요합니다. 기준과 서류를 확인하세요. 광명역(KTX) 앞 정명 행정사사무소.',
     name: '개발행위허가 · 농지전용 · 토지분할',
@@ -172,6 +176,7 @@ export const services: Service[] = [
   },
   {
     slug: 'documents',
+    handoffNote: '재결 뒤 소송이 필요하면 같은 사무실 이동호 변호사에게 바로 이어서 상담받으실 수 있습니다.',
     seoTitle: '토지보상 이의신청서·내용증명·계약서 작성 준비',
     metaDescription: '토지보상 단계의 의견서·이의신청서, 내용증명, 계약서 작성 전에 확인할 사항과 서류를 안내합니다. 광명역(KTX) 앞 정명 행정사사무소.',
     name: '토지보상 · 내용증명 · 계약서',
@@ -206,6 +211,7 @@ export const services: Service[] = [
   },
   {
     slug: 'suspension',
+    handoffNote: '행정심판에서 끝나지 않습니다. 소송이 필요하면 같은 사무실 이동호 변호사에게 바로 이어서 상담받으실 수 있습니다.',
     seoTitle: '영업정지·과징금 처분 의견제출·행정심판 준비',
     metaDescription: '영업정지·과징금 처분 사전통지를 받았다면 의견제출 기한부터 확인하세요. 의견제출서와 행정심판 청구서 준비에 필요한 서류를 안내합니다. 광명역(KTX) 앞 정명 행정사사무소.',
     name: '영업정지 · 행정심판',
@@ -239,6 +245,7 @@ export const services: Service[] = [
   },
   {
     slug: 'dui',
+    handoffNote: '행정심판에서 끝나지 않습니다. 소송이 필요하면 같은 사무실 이동호 변호사에게 바로 이어서 상담받으실 수 있습니다.',
     seoTitle: '음주운전 면허 취소·정지 이의신청·행정심판 기한과 준비서류',
     metaDescription: '음주운전으로 면허 취소·정지 처분을 받았다면 이의신청과 행정심판에는 정해진 기한이 있습니다. 기한과 준비서류를 확인하세요. 광명역(KTX) 앞 정명 행정사사무소.',
     name: '음주운전 면허 구제',
@@ -272,6 +279,7 @@ export const services: Service[] = [
   },
   {
     slug: 'veterans',
+    handoffNote: '소송이 필요하면 같은 사무실 이동호 변호사에게 바로 이어서 상담받으실 수 있습니다.',
     seoTitle: '국가유공자·보훈보상대상자 등록 신청과 불복',
     metaDescription: '국가유공자·보훈보상대상자 등록 신청 절차와 서류, 비해당 결정을 받았을 때 확인할 기한을 안내합니다. 광명역(KTX) 앞 정명 행정사사무소.',
     name: '국가보훈 등록',
@@ -305,6 +313,7 @@ export const services: Service[] = [
     // 2026-11-25 주인님 지정 범위: 직접생산확인, 여성기업확인, 입찰참가자격(등록). 조문은 같은 날 law.go.kr 현행판에서 읽었다
     // (docs/2026-11-25-procurement-page.md). 상담 분야는 기존 '인허가'(permit) — 접수 계약·로컬 연동을 바꾸지 않기 위해서다.
     slug: 'procurement',
+    handoffNote: '소송이 필요하면 같은 사무실 이동호 변호사에게 바로 이어서 상담받으실 수 있습니다.',
     seoTitle: '직접생산확인·여성기업확인·나라장터 입찰참가자격 등록 준비',
     metaDescription: '공공기관 입찰과 납품을 준비하는 중소기업의 직접생산확인, 여성기업확인, 나라장터 입찰참가자격 등록에 필요한 기준과 서류를 안내합니다. 광명역(KTX) 앞 정명 행정사사무소.',
     name: '직접생산확인 · 여성기업확인 · 입찰참가자격',

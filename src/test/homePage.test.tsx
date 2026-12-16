@@ -196,12 +196,12 @@ describe('홈 첫 화면 — 사무소와 대표 행정사 소개', () => {
     ]);
   });
 
-  it('셀프 진단은 인허가가 먼저이고 비자 진단 사이트 카드가 함께 있다', () => {
+  it('셀프 진단은 행정심판·권리구제가 먼저이고(2026-12-16 2차 보완) 비자 진단 사이트 카드가 함께 있다', () => {
     renderAt('/');
     const section = screen.getByRole('region', { name: '3분 셀프 진단' });
     const titles = within(section).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(titles).toEqual([
-      '인허가 · 등록 · 변경', '출입국 · 비자', '토지개발 · 보상', '행정심판 · 권리구제', '공공조달 · 기업인증',
+      '행정심판 · 권리구제', '인허가 · 등록 · 변경', '토지개발 · 보상', '출입국 · 비자', '공공조달 · 기업인증',
     ]);
     const visa = within(section).getByRole('link', { name: /비자 진단 열기/ });
     expect(visa.getAttribute('href')).toMatch(/^https:\/\/visa\.jungmyungoffice\.com\/?\?lang=ko&utm_content=jm_main/);
@@ -246,11 +246,11 @@ describe('진단 선택 화면 — 통지서 준비 안내', () => {
     expect(screen.getByText(/받은 통지가 있다면 받은 날짜를 확인/)).toBeInTheDocument();
   });
 
-  it('진단 선택 화면도 인허가가 먼저이고 비자 진단 카드가 있다', () => {
+  it('진단 선택 화면도 행정심판·권리구제가 먼저이고 비자 진단 카드가 있다', () => {
     renderAt('/check');
     const main = within(screen.getByRole('main'));
     const titles = main.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(titles.indexOf('인허가 · 등록 · 변경')).toBeLessThan(titles.indexOf('행정심판 · 권리구제'));
+    expect(titles.indexOf('행정심판 · 권리구제')).toBeLessThan(titles.indexOf('인허가 · 등록 · 변경'));
     expect(titles).toContain('출입국 · 비자');
   });
 });

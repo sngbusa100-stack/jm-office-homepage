@@ -24,7 +24,7 @@ const STATIC_META: Record<string, Pick<PageMeta, 'title' | 'description'>> = {
   },
   '/about': {
     title: '사무소 소개 | 정명 행정사사무소',
-    description: '광명역(KTX) 5번 출구 앞 정명 행정사사무소 대표 행정사 정재훈의 인사말과 약속. 변호사 사무실과 같은 공간에서 행정 절차를 맡습니다.',
+    description: '광명역(KTX) 5번 출구 앞 정명 행정사사무소 대표 행정사 정재훈의 인사말과 약속. 행정심판에서 끝나지 않고, 소송·등기까지 한 사무실에서 이어갑니다.',
   },
   '/why': {
     title: '행정사가 필요한 이유 | 정명 행정사사무소',
