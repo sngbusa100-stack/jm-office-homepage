@@ -28,6 +28,8 @@ import { describeVisaIntake } from '../data/visaIntake';
 import { DEADLINE_REPORT_OPTIONS, URGENT_REASON_LABELS } from '../data/deadlineReport';
 
 const TOKEN_KEY = 'admin:token';
+/** 기억한 기기 키. 로그아웃해도 남겨 두어, 로그인이 잠겼을 때 이 기기만은 들어올 수 있게 한다. */
+const DEVICE_KEY = 'admin:device';
 /** 접수 주소 끝의 #접수번호(텔레그램 알림 링크). 형식이 맞을 때만 쓴다. */
 const INQUIRY_HASH = /^#(JM-\d{8}-[A-Z0-9]{4})$/;
 const DIRECT_TOPICS = Object.keys(TOPIC_ROUTES);
@@ -320,21 +322,25 @@ export function AdminPage() {
     if (!password || loggingIn) return;
     setLoggingIn(true);
     setError(null);
-    const result = await loginAdmin(password);
+    const result = await loginAdmin(password, readStorage('localStorage', DEVICE_KEY));
     setLoggingIn(false);
     if (!result.ok) {
       switch (result.error) {
         case 'unauthorized': setError('비밀번호가 올바르지 않습니다.'); break;
-        case 'rate_limited': setError('시도가 많습니다. 잠시 후 다시 로그인해 주세요.'); break;
+        case 'rate_limited': setError("시도가 많아 로그인을 잠시 막았습니다. 최대 1시간 뒤 다시 시도해 주세요. '이 기기에서 로그인 유지'로 로그인했던 기기에서는 바로 로그인할 수 있습니다."); break;
         case 'unavailable': setError('지금은 비밀번호 로그인을 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.'); break;
         default: setError('로그인할 수 없습니다. 연결을 확인하고 다시 시도해 주세요.');
       }
       return;
     }
     setPassword('');
-    safeSessionSet(TOKEN_KEY, result.value);
-    if (rememberDevice) writeStorage('localStorage', TOKEN_KEY, result.value);
-    setToken(result.value);
+    const { sessionToken, deviceKey } = result.value;
+    safeSessionSet(TOKEN_KEY, sessionToken);
+    if (rememberDevice) {
+      writeStorage('localStorage', TOKEN_KEY, sessionToken);
+      if (deviceKey) writeStorage('localStorage', DEVICE_KEY, deviceKey);
+    }
+    setToken(sessionToken);
   }
 
   function handleLogout() {

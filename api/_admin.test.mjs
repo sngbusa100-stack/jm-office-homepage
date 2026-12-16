@@ -692,6 +692,70 @@ describe('관리자 비밀번호 로그인', () => {
     for (let i = 0; i < 10; i++) await login('000000', { 'x-forwarded-for': `198.51.100.${i}` });
     expect((await login(password, { 'x-forwarded-for': '198.51.100.99' })).statusCode).toBe(429);
   });
+  describe('기억한 기기 키(로그인 잠금 방해 막기, 2026-12-16)', () => {
+    function lockAll() {
+      return Promise.all(Array.from({ length: 10 }, (_, i) => login('000000', { 'x-forwarded-for': `198.51.100.${i}` })));
+    }
+    async function loginWithDevice(value, deviceKey, headers = {}) {
+      const res = mockRes();
+      await handler({ method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: { password: value, deviceKey } }, res);
+      return res;
+    }
+    function telegramCalls() {
+      return fetch.mock.calls.filter(([url]) => String(url).startsWith('https://api.telegram.org/'));
+    }
+
+    it('로그인하면 기억한 기기 키를 주고, 이 키로는 관리자 API를 쓸 수 없다', async () => {
+      const { deviceKey, sessionToken } = (await login(password)).body;
+      expect(deviceKey).toMatch(/^jmd1\.\d{10}\.[a-f0-9]{32}\.[a-f0-9]{64}$/);
+      expect(deviceKey).not.toBe(sessionToken);
+      expect(await dashboard(deviceKey)).toBe(401);
+    });
+
+    it('남이 전체 시도를 채워 잠가도 기억한 기기는 로그인한다', async () => {
+      const { deviceKey } = (await login(password)).body;
+      await lockAll();
+      expect((await login(password, { 'x-forwarded-for': '203.0.113.7' })).statusCode).toBe(429);
+      const res = await loginWithDevice(password, deviceKey, { 'x-forwarded-for': '203.0.113.7' });
+      expect(res.statusCode).toBe(200);
+      expect(res.body.sessionToken).toEqual(expect.any(String));
+    });
+
+    it('기억한 기기도 틀린 비밀번호는 거부하고, 그 기기 몫은 시간당 10회까지만 받는다', async () => {
+      const { deviceKey } = (await login(password)).body;
+      expect((await loginWithDevice('000000', deviceKey)).statusCode).toBe(401);
+      for (let i = 0; i < 9; i++) await loginWithDevice('000000', deviceKey);
+      expect((await loginWithDevice(password, deviceKey)).statusCode).toBe(429);
+    });
+
+    it('위조·만료·비밀번호 변경 뒤의 기기 키는 일반 제한을 받는다', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      const { deviceKey } = (await login(password)).body;
+      await lockAll();
+      const forged = deviceKey.slice(0, -1) + (deviceKey.endsWith('0') ? '1' : '0');
+      expect((await loginWithDevice(password, forged)).statusCode).toBe(429);
+      expect((await loginWithDevice(password, 'jmd1.9999999999.' + 'a'.repeat(32) + '.' + 'b'.repeat(64))).statusCode).toBe(429);
+      vi.setSystemTime(Date.now() + 366 * 86400 * 1000);
+      expect((await loginWithDevice(password, deviceKey)).statusCode).toBe(429);
+    });
+
+    it('전체 잠금이 걸리면 사무소 텔레그램으로 한 번만 알린다', async () => {
+      vi.stubEnv('TELEGRAM_BOT_TOKEN', 'bot-token');
+      vi.stubEnv('TELEGRAM_CHAT_ID', 'chat');
+      const base = fetch.getMockImplementation();
+      fetch.mockImplementation(async (url, options) => (String(url).startsWith('https://api.telegram.org/')
+        ? { ok: true, json: async () => ({ ok: true }) }
+        : base(url, options)));
+      await lockAll();
+      expect(telegramCalls()).toHaveLength(0);
+      for (let i = 0; i < 3; i++) await login('000000', { 'x-forwarded-for': `203.0.113.${i}` });
+      expect(telegramCalls()).toHaveLength(1);
+      const text = JSON.parse(telegramCalls()[0][1].body).text;
+      expect(text).toContain('관리자 로그인 잠금');
+      expect(text).not.toMatch(/\d+\.\d+\.\d+\.\d+/);
+    });
+  });
+
   it('로그인 요청 제한과 제한기 장애 시 비밀번호를 검증하지 않는다', async () => {
     for (let i = 0; i < 10; i++) await login('틀린 비밀번호');
     expect((await login(password)).statusCode).toBe(429);

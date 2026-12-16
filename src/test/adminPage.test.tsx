@@ -74,7 +74,7 @@ function stubAdminFetch(records: Record<string, unknown>[] = ITEMS) {
   const items = records.map(item => ({ ...item }));
   const fetchMock = vi.fn().mockImplementation(async (url: string, options: RequestInit) => {
     if (options.method === 'POST') {
-      return { ok: true, status: 200, json: async () => ({ ok: true, sessionToken: 'test-token' }) };
+      return { ok: true, status: 200, json: async () => ({ ok: true, sessionToken: 'test-token', deviceKey: 'test-device' }) };
     }
     if (options.method === 'GET') {
       return {
@@ -611,16 +611,32 @@ describe('접수 관리 페이지', () => {
     await user.click(screen.getByRole('button', { name: '로그인' }));
     await screen.findByText(/접수 통계/);
     expect(localStorage.getItem('admin:token')).toBe('test-token');
+    expect(localStorage.getItem('admin:device')).toBe('test-device');
 
     await user.click(screen.getByRole('button', { name: /로그아웃/ }));
     expect(localStorage.getItem('admin:token')).toBeNull();
     expect(sessionStorage.getItem('admin:token')).toBeNull();
+    // 기억한 기기 키는 로그아웃해도 남긴다(관리자 권한이 없고, 잠금 때 이 기기만 들어오게 해 준다)
+    expect(localStorage.getItem('admin:device')).toBe('test-device');
     expect(screen.getByLabelText(/관리자 비밀번호/)).toBeInTheDocument();
   });
 
   it('로그인 유지를 고르지 않으면 기기에 오래 남기지 않는다', async () => {
     await login();
     expect(localStorage.getItem('admin:token')).toBeNull();
+    expect(localStorage.getItem('admin:device')).toBeNull();
+  });
+
+  it('기억한 기기 키가 있으면 로그인할 때 함께 보내고, 잠김 안내에 이 기기 이야기를 한다', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem('admin:device', 'saved-device');
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 429, json: async () => ({ ok: false, error: 'rate_limited' }) });
+    vi.stubGlobal('fetch', fetchMock);
+    renderPage();
+    await user.type(screen.getByLabelText(/관리자 비밀번호/), '123456');
+    await user.click(screen.getByRole('button', { name: '로그인' }));
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toEqual({ password: '123456', deviceKey: 'saved-device' });
+    expect(await screen.findByRole('alert')).toHaveTextContent("'이 기기에서 로그인 유지'로 로그인했던 기기에서는 바로 로그인할 수 있습니다");
   });
 
   it('접수 상세에서 유입 출처·매체·캠페인·글 슬러그(attribution 4종)를 모두 표시한다', async () => {
