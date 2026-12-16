@@ -92,6 +92,16 @@ describe('보존기간 자동 파기 cron', () => {
     const unauthorized = responseRecorder();
     await handler({ method: 'GET', headers: {} }, unauthorized);
     expect(unauthorized.statusCode).toBe(401);
+
+    const wrongSecret = responseRecorder();
+    await handler({ method: 'GET', headers: { authorization: 'Bearer cron-secreT' } }, wrongSecret);
+    expect(wrongSecret.statusCode).toBe(401);
+
+    // 비밀값이 비어 있으면 'Bearer ' 같은 요청도 통과하지 않는다.
+    vi.stubEnv('CRON_SECRET', '');
+    const emptySecret = responseRecorder();
+    await handler({ method: 'GET', headers: { authorization: 'Bearer ' } }, emptySecret);
+    expect(emptySecret.statusCode).toBe(401);
     expect(sent).toHaveLength(0);
   });
 

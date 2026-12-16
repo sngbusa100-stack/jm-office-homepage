@@ -99,9 +99,13 @@ describe('Vercel 연결 규칙', () => {
       expect(styleSrc).toContain("'unsafe-inline'");
     });
 
-    it('직접 지정한 HSTS는 넣지 않는다', () => {
-      const keys = vercel.headers.flatMap((h) => h.headers.map((x) => x.key.toLowerCase()));
-      expect(keys).not.toContain('strict-transport-security');
+    // 2026-12-16 확인: DNS(가비아)에 하위 주소는 visa(Vercel HTTPS)뿐이고 메일(MX)도 없다.
+    // 그래서 includeSubDomains는 넣고, 되돌리기 어려운 preload는 넣지 않는다.
+    // HTTP로만 쓰는 하위 주소를 새로 만들면 이 헤더부터 다시 본다.
+    it('HSTS는 하위 주소까지 덮되 preload는 넣지 않는다', () => {
+      const hsts = headerMap('/(.*)')['Strict-Transport-Security'];
+      expect(hsts).toBe('max-age=63072000; includeSubDomains');
+      expect(hsts).not.toContain('preload');
     });
 
     it('해시 파일은 오래, 이미지는 하루 캐시한다', () => {

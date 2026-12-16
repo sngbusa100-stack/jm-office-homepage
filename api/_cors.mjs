@@ -1,11 +1,12 @@
 // 공용 CORS 처리 (_접두사라 엔드포인트로 노출되지 않음)
+// 로컬 시험(vite 5173)은 vite 프록시로 같은 출처에서 /api를 부르므로 여기에 넣지 않는다(2026-12-16).
+// 다른 로컬 출처가 꼭 필요하면 ALLOWED_ORIGINS 환경변수에만 넣는다.
 
 const DEFAULT_ALLOWED_ORIGINS = [
   'https://jungmyungoffice.com',
   'https://visa.jungmyungoffice.com',
   'https://jm-office-homepage.vercel.app',
   'https://jm-visa-precheck.vercel.app',
-  'http://localhost:5173',
 ];
 
 export function allowedOrigins(env = process.env) {
