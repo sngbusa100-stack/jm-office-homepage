@@ -515,3 +515,16 @@
 - [x] 단위/회귀 테스트 갱신(`officeContact`, `consultPage`, `checkFlow`, `goLiveWording.open`, `locationPage`, `openingPrep`) 및 `npm run check` 통과 확인 (874 통과, 가드 144 통과, 사전 렌더링 25개 경로, 배포 산출물 검증 통과)
 - [x] 리뷰 에이전트 독립 검증·보완(Critical 0·Important 3·Minor 5 전건 반영) 및 `memory.md` 기록
 - [x] 커밋·푸시·운영 배포 — 주인님 승인("커밋 푸시하고 사업자 기본 정보에 전화는 일단 올려야 될 것 같아", 2026-12-15)
+
+
+## 2026-12-15 에디토리얼 모던 로펌(A안) 전면 리디자인
+
+- [x] 로컬 웹폰트(`Pretendard` 4종 + `MaruBuri-Bold`) 탑재 및 `vercel.json` 폰트 캐시 설정
+- [x] 대표 스튜디오 초상(`hero-jung-jaehoon.jpg`, `profile-jung-jaehoon.jpg`) 및 사무소 공간 무드(`office-editorial-mood.jpg`) 제작·최적화
+- [x] 메인 홈페이지 다크 네이비 히어로·웜 아이보리 에디토리얼 리듬·2+3 벤토 그리드·다크 셀프 진단 허브·회전 아코디언·스크롤 리빌·모바일 퀵 바 구현
+- [x] `ego lite` PC(1440px)·태블릿(768px)·모바일(390px) 전수 촬영 및 첫 화면 LCP·리빌 안정성 보완
+- [x] 독립 리뷰 에이전트 지적(Critical 3·Important 5·Minor 4) 전건 수정 및 `npm run check` 최종 통과(874+144, 사전 렌더링 25경로)
+- [x] 2차 업그레이드: 김앤장 `/location` 파노라마·50:50 지도·교통표, 대륜 반짝이는 오로라 CTA·3장 풀스크린 히어로·PC 플로팅 독, 2차 독립 리뷰 반영
+- [x] 3차 최종 개편: `MaruBuri` 완전 삭제 → `Pretendard` 400~800 통일, 밝은 쿨 화이트·1px 헤어라인, 밝은 `3분 셀프 진단` 허브 & `행정심판·권리구제` 2×2 타일 높이 균형, 로엘식 키네틱 텍스트·일시정지·`Scroll` 버튼·상단 진행 바·파도타기 리빌
+- [x] 3차 독립 리뷰 에이전트 지적(Critical 5·Important 6·Minor 6) 전건 반영, `ego lite` 1440/390px 최종 실측 및 `npm run check` 최종 통과(873+143, 사전 렌더링 25경로)
+- [ ] 주인님 최종 확인 후 커밋·푸시(=운영 배포)

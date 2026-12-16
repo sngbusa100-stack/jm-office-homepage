@@ -51,7 +51,7 @@ export const profile: Profile = {
   role: '대표 행정사',
   nameEn: 'JUNG JAE HOON',
   photo: { src: '/images/profile-jung-jaehoon.jpg', alt: '대표 행정사 정재훈', width: 352, height: 470 },
-  cardPhoto: { src: '/images/hero-jung-jaehoon.jpg', alt: '대표 행정사 정재훈', width: 720, height: 900 },
+  cardPhoto: { src: '/images/hero-jung-jaehoon.jpg', alt: '대표 행정사 정재훈', width: 864, height: 1152 },
   // 첫 화면 소개 — 주인님이 직접 쓴 문장(2026-11-02). 다듬지 않는다.
   intro: '서류 한 장에도 의뢰인의 생업과 생활이 걸려 있다는 것을 명심하고, 맡겨 주신 일에 끝까지 최선을 다하겠습니다.',
   // '대표 행정사가 직접'은 2026-11-02 주인님 확인("내가 직접이라고 해야 좋을듯")

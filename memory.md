@@ -358,3 +358,37 @@ PC 관리자 화면은 켤 때 읽은 코드와 응대 견본을 계속 쓴다. 
 - `faq.ts`·`process.ts`·`LocationPage.tsx`·`pageMeta.ts`·`app.css`: 홈 FAQ 1번, `/process` 1단계 '문의', `/location` 연락처에 온라인·카카오톡·이메일 및 전화 문의 미운영 안내 반영. `/`, `/process`, `/consult`, `/location` 갱신일 `2026-12-15` 반영.
 - 사업자·법정 고지·검색엔진 구조화 데이터(`Footer.tsx`, `PrivacyPage.tsx`, `OfficeStructuredData.tsx`)의 사무소 대표번호는 유지.
 - 독립 리뷰어 지적(Critical 0·Important 3·Minor 5: 개업 전/선택값 누락 가드, `/process`·동의/장애 대안 이메일 반영, 조사 처리, 카드/안내 간격, 테스트 보강) 전건 반영 후 `npm run check` 재통과(874 통과·가드 144 통과·사전 렌더링 25개 경로·금지 표현 0건). 커밋·푸시·배포는 주인님 승인 대기.
+
+
+## 2026-12-15 에디토리얼 모던 로펌(A안) 전면 리디자인 및 반응형·모션 고도화 (미커밋·미배포)
+
+- 주인님 승인("A안으로 진행, 사진·진행 방식 일임"): 메인 홈페이지와 비자 진단센터가 AI 티가 나고 밋밋해 보이는 문제를 해결하기 위해 에디토리얼 모던 로펌 콘셉트로 두 사이트를 패밀리 룩으로 전면 리디자인했다.
+- **로컬 셀프호스팅 웹폰트**: `public/fonts/`에 `Pretendard` 4종(Regular/Medium/SemiBold/Bold 서브셋)과 `MaruBuri-Bold.woff2`를 직접 탑재(`src/styles/fonts.css`)해 외부 CDN 의존·CSP(`font-src 'self'`) 변경 없이 대형 로펌급 명조+고딕 타이포그래피를 구현했다. `vercel.json`에 `/fonts/(.*)` 1년 캐시 헤더 추가.
+- **대표 스튜디오 초상 & 공간 비주얼**: 행사장 배경(어린이집/CAU 로고 등)을 걷어내고 대표 행정사 본인 이목구비·안경·인상을 유지한 스튜디오 초상(`public/images/hero-jung-jaehoon.jpg` 864×1152, `profile-jung-jaehoon.jpg` 352×470)과 사무실 공간 무드 배경(`office-editorial-mood.jpg` 1344×756)을 최적화 적용했다.
+- **레이아웃·명암 리듬·역동성**:
+  - 딥 미드나잇 네이비 히어로 + 웜 아이보리(`#f8f6f1`)·샌드(`#f0ece3`) 섹션 교차 + 2×2 강점 그리드
+  - 업무 분야·셀프 진단 5카드를 2+3 풀폭 비대칭 벤토 그리드(769px 이상 빈 칸 0)로 개편, 홈 3분 셀프 진단은 다크 네이비 허브로 반전
+  - `.faq-list`·`.myth-list` 회전 `+`/`×` 아코디언, opt-in 스크롤 리빌(`[data-reveal='pending'|'visible']`), 모바일 하단 고정 퀵 바(`.mobile-quick-bar`, `office.isOpen` 가드 유지) 적용
+  - 기존 AI 티 방지 테스트(그라데이션 0·`eyebrow` 2곳 이하·`→` 0·세로줄 제한)와 AA 대비 규칙 100% 유지.
+- **독립 리뷰 에이전트 지적 전건 반영**: 인쇄(`@media print`) 시 `[data-reveal]` 및 다크 섹션 흑백 보정, 다크 섹션 `:focus-visible` 골드 아웃라인(10:1+), `--text-soft` `#5b6473` AA 대비 보정, `/services/:slug` 푸터 하단 바 여백, `.mobile-quick-bar` 단일 버튼 풀폭, 모바일 `.navbar__cta` 44px, `/why`·`/process` `ConsultCta` 간격·버튼 위계 및 `.myth-list` 통일, 스티키 앵커 `scroll-margin-top: 84px`, 미사용 폰트 제거.
+- **검증**: `npm run check` 통과(874 passed·5 skipped, 가드 144 passed, 사전 렌더링 25경로, 금지 표현 0건, 진입 JS 136KiB 상한 통과), `ego lite` 1440/768/390px 실측 가로 오버플로 0 및 웹폰트 로드 확인. 커밋·푸시·배포는 주인님 승인 대기.
+
+### 2026-12-15 추가 업그레이드: 김앤장·법무법인 대륜 벤치마킹 (비-박스형 반짝이는 CTA·움직이는 풀스크린 히어로·오시는 길 전면 개편·PC 플로팅 독)
+
+- 주인님 피드백("단색 네모 박스가 AI 같다, 커서 대면 반짝이며 색상이 흐르는 대륜 스타일과 화면 전환·김앤장식 오시는 길 반영"):
+  - **시그니처 반짝임 CTA (`.button--accent`)**: 단색 네모 박스를 폐기하고 로열 블루·사파이어·브라스 골드가 흐르는(`auroraFlow`) + 주기적·호버 시 빛줄기가 스쳐 지나가는(`shimmerIdle`/`lightSweep`) 캡슐 CTA로 개편. 보조 버튼(`.button--ghost`)은 박스 없는 에디토리얼 밑줄 + 골드 스윕으로, 약속·진행 절차 카드도 오픈형 수평선 레이아웃으로 간결화. (`docs/2026-12-04-ai-look-cleanup-plan.md` 및 `designTokens.test.ts` 그라데이션 규약 정식 개정)
+  - **움직이는 3장 풀스크린 히어로**: `hero-skyline-twilight.jpg`, `hero-architecture-daylight.jpg`, `office-editorial-mood.jpg` 3장 자동 6.5초 크로스페이드 + Ken Burns 줌 + `01/02/03` 수동 전환 + 하단 풀폭 4대 강점 스트립 + 홈 고정 오버레이 투명→화이트 스크롤 헤더(`.is-home-overlay`, 스크롤 시 65px 흐름 점프 0px).
+  - **김앤장 스타일 오시는 길 (`/location`)**: `LOCATIONS / 오시는 길` 중앙 헤더 + 광명KTX역 와이드 파노라마 배너(`location-panorama.jpg`) + 50:50 풀높이 지도·정보 스플릿 + `KTX`·`1호선` 원형 배지 수평선 교통표.
+  - **PC 우측 플로팅 퀵 독 (`.floating-dock`)**: 1320px 이상 데스크톱 우측에 상담·카톡·진단·위치·TOP 수직 독 배치.
+  - **2차 독립 리뷰 지적 전건 보완**: 플로팅 독 인셋 포커스 링(`outline-offset: -3px`) 및 1320px 분기, 홈 헤더 fixed 고정으로 스크롤 점프 제거 및 개업 전 배너 보호, 오시는 길 배너 대비 강화, 모바일 520px 히어로 하단 여백 제거, `prefers-reduced-motion` 및 `@media print` 보완, 44px 페이저 터치 영역. 진입 JS 상한 `140KB`(실측 140,024B).
+
+
+### 2026-12-15 3차 최종 개편: 로엘 법무법인 × 대륜 × 김앤장 스타일 통합 (전면 Pretendard 고딕·밝은 톤·얇은 1px 헤어라인·키네틱 모션·3분 셀프 진단 높이 균형)
+
+- 주인님 피드백("명조체 이상함 → 로엘처럼 깔끔한 고딕, 히어로 배경 더 밝게, 어두운 남색 단조로움 탈피, 얇은 테두리, 행정심판·권리구제 카드 높이 균형, 글자가 서서히 나타나는 역동적 모션"):
+  - **폰트 전면 교체**: `MaruBuri-Bold.woff2` 완전 삭제, `Pretendard-ExtraBold.subset.woff2`(800) 추가해 전 영역(로고·제목·인사말·업무분야·카드·푸터)을 현대 기하학 고딕 `Pretendard` 400~800으로 통일.
+  - **밝은 톤 & 얇은 1px 헤어라인**: 바탕을 `#ffffff` + 쿨 아이스그레이(`#f4f7fb`)로 전환. `3분 셀프 진단`의 어두운 남색(`.section--dark`)을 걷어내고 밝은 `.section--hub` + 얇은 1px 헤어라인 카드 + 하단 버튼 일렬 정렬로 개편. `직접 하셔도 되는 일`(`.section--editorial`)은 밝은 유리 로비 사진 + 투명 글래스 1px 화이트 프레임으로, 하단 `.consult-cta`는 로열 블루·사파이어·틸 오로라 배너로 업그레이드.
+  - **행정심판·권리구제 높이 균형**: `.check-links` 4항목을 2×2 콤팩트 타일 그리드(769~1080px 태블릿 및 480px 이하는 1열 자동 전환)로 압축해 1행 319px · 2행 359px로 5카드 시각 균형 달성.
+  - **로엘 스타일 역동적 모션**: 히어로 2줄 순차 등장(`textRevealUp`) + 슬라이드 연동 키네틱 캡션(`textFadeSlide`) + `II/▶` 일시정지 토글(`.is-paused` 진행 바·Ken Burns 동기 정지) + 수동 전환 시 6초 타이머 리셋 + `Scroll` 원형 바운스 버튼 + 최상단 고정 `.scroll-progress` 바 + 카드 파도타기 리빌(`:where` + `@keyframes cardRevealUp`, 호버 리프트 충돌 0).
+  - **3차 독립 리뷰 지적 전건 반영 (Critical 5 · Important 6 · Minor 6)**: 일시정지 시 애니메이션 정지, 2번 주광 유리창 슬라이드·상단 투명 헤더·`.section--editorial` WCAG AA 명도 대비 보강, `:where` 리빌 특이성 충돌 해결, `.consult-cta` 흰 버튼 포커스 링 & shimmer 정리, 태블릿 `.check-links` 1열 전환, `prefers-reduced-motion` 및 `@media print` 완결.
+  - **최종 검증**: `npm run check` 통과(873 passed·5 skipped, 가드 143 passed, 사전 렌더링 25경로, 금지 표현 0건, 진입 JS gzip 141.61kB ≤ 140KiB cap), `ego lite` 1440/390px 최종 실측 가로 오버플로 0. 커밋·푸시·배포는 주인님 승인 대기.

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { homeFaqs } from '../data/faq';
 import { CheckCards } from '../components/CheckCards';
@@ -20,27 +21,112 @@ const processSteps = [
   { title: '제출과 결과 확인', detail: '제출을 대행하고 보완 요구와 결과까지 챙깁니다.' },
 ];
 
-/**
- * 홈 순서: 첫 화면(소개) → 대표 인사말 요약 → 업무 분야 → 셀프 진단 → 행정사가 필요한 이유 → 진행 절차 → FAQ →
- * 마지막 안내. 2026-11-06 주인님 지시로 인사말을 업무 분야 위로 올렸다(docs/2026-11-02-home-intro-copy-plan.md 5-2의 2·3번을 뒤집음).
- * 예전 '처분·통지를 받으셨다면' 띠는 업무 카드와 같은 곳으로 가서 업무 분야 머리말 한 줄로 흡수했다.
- */
+const HERO_SLIDES = [
+  {
+    src: '/images/hero-skyline-twilight.jpg',
+    caption: '기한이 걸린 통지서부터 까다로운 인허가·비자까지, 근거로 방향을 잡습니다.',
+  },
+  {
+    src: '/images/hero-architecture-daylight.jpg',
+    caption: '광명KTX역 5번 출구 앞, 대표 행정사가 처음 상담부터 제출까지 직접 챙깁니다.',
+  },
+  {
+    src: '/images/office-editorial-mood.jpg',
+    caption: '할 일과 비용을 시작 전에 글로 먼저 알려 드리고 투명하게 진행합니다.',
+  },
+];
+
 export function HomePage() {
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || paused) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setTimeout(() => {
+      setSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [paused, slideIndex]);
+
+  const scrollToGreeting = () => {
+    const el = document.getElementById('greeting');
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+  };
+
   return (
     <>
       <OfficeStructuredData />
-      <section className="hero">
+      <section className={`hero${paused ? ' is-paused' : ''}`}>
+        <div className="hero__slides" aria-hidden="true">
+          {HERO_SLIDES.map((slide, idx) => (
+            <div
+              key={slide.src}
+              className={`hero__slide${idx === slideIndex ? ' is-active' : ''}`}
+              style={{ backgroundImage: `url('${slide.src}')` }}
+            />
+          ))}
+        </div>
+        <div className="hero__scrim" aria-hidden="true" />
         <div className="page-shell hero__grid">
           <div className="hero__content">
-            {/* 모바일 전용 한 줄(CSS로 768px 이하에서만 보임). 같은 폭에서 큰 ProfileCard는 숨긴다 */}
             <RepresentativeBadge className="hero__rep" profile={profile} />
-            {/* 맨 위 '광명KTX역 5번출구 앞 행정사사무소' 글씨는 차별점 셋째 줄과 겹쳐 뺐다(2026-11-06 주인님 지시) */}
             <h1 className="hero__slogan">
-              복잡한 행정절차를{' '}<br />
-              <span className="slogan-mark">정</span>확하고 <span className="slogan-mark">명</span>쾌하게
+              <span className="hero__line hero__line--1">복잡한 행정절차를</span>{' '}<br />
+              <span className="hero__line hero__line--2"><span className="slogan-mark">정</span>확하고 <span className="slogan-mark">명</span>쾌하게</span>
             </h1>
+            <p className="hero__kinetic" key={slideIndex} aria-live="off">
+              {HERO_SLIDES[slideIndex].caption}
+            </p>
             <div className="hero__intake"><IntakeLinks /></div>
             <p className="hero__intro">{profile.intro}</p>
+            <div className="button-row hero__sublinks">
+              <Link className="text-link" to="/services">업무 분야 살펴보기</Link>
+              <Link className="text-link" to="/check">바로 셀프 진단하기</Link>
+            </div>
+            <div className="hero__controls no-print">
+              <div className="hero__pager" role="group" aria-label="배경 화면 전환">
+                <button
+                  type="button"
+                  className="hero__pause"
+                  aria-label={paused ? '배경 자동 전환 재생' : '배경 자동 전환 일시정지'}
+                  aria-pressed={paused}
+                  onClick={() => setPaused((v) => !v)}
+                >
+                  <span aria-hidden="true">{paused ? '▶' : 'II'}</span>
+                </button>
+                {HERO_SLIDES.map((slide, idx) => (
+                  <button
+                    key={slide.src}
+                    type="button"
+                    className={`hero__pager-num${idx === slideIndex ? ' is-active' : ''}`}
+                    aria-label={`배경 ${idx + 1}`}
+                    aria-pressed={idx === slideIndex}
+                    onClick={() => setSlideIndex(idx)}
+                  >
+                    0{idx + 1}
+                  </button>
+                ))}
+                <span className="hero__pager-count" aria-hidden="true">
+                  {slideIndex + 1} / {HERO_SLIDES.length}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="hero__scroll"
+                aria-label="아래 인사말 영역으로 이동"
+                onClick={scrollToGreeting}
+              >
+                <span className="hero__scroll-label" aria-hidden="true">Scroll</span>
+                <span className="hero__scroll-mouse" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+          <ProfileCard profile={profile} />
+        </div>
+        <div className="hero__strip">
+          <div className="page-shell">
             <ul className="hero__strengths" aria-label="정명 행정사사무소의 특징">
               {profile.strengths.map((strength) => (
                 <li key={strength.title}>
@@ -49,16 +135,11 @@ export function HomePage() {
                 </li>
               ))}
             </ul>
-            <div className="button-row">
-              <Link className="text-link" to="/services">업무 분야 살펴보기</Link>
-              <Link className="text-link" to="/check">바로 셀프 진단하기</Link>
-            </div>
           </div>
-          <ProfileCard profile={profile} />
         </div>
       </section>
 
-      <section className="section section--tinted greeting" id="greeting" aria-labelledby="greeting-heading">
+      <section className="section section--tinted greeting" id="greeting" aria-labelledby="greeting-heading" data-reveal>
         <div className="page-shell greeting__grid">
           <div className="greeting__letter">
             <h2 id="greeting-heading">{profile.greetingTitle}</h2>
@@ -69,7 +150,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="section page-shell" id="services" aria-labelledby="services-heading">
+      <section className="section page-shell" id="services" aria-labelledby="services-heading" data-reveal>
         <div className="section-heading section-heading--row">
           <h2 id="services-heading">이런 일을 도와드립니다</h2>
           <Link className="text-link" to="/services">전체 업무 보기</Link>
@@ -77,19 +158,21 @@ export function HomePage() {
         <ServiceAreaGrid headingLevel="h3" />
       </section>
 
-      <section className="section page-shell" aria-labelledby="check-heading">
-        <div className="section-heading">
-          <h2 id="check-heading">3분 셀프 진단</h2>
-          <p>몇 가지 질문에 답하시면 지금 확인할 것과 준비할 서류가 정리됩니다.</p>
-          <ul className="trust-list">
-            <li>결과는 처분·인용 여부에 대한 판단이 아닌 일반 정보입니다</li>
-            <li>답변은 브라우저에만 저장되며, 상담 신청 때 직접 선택하신 경우에만 함께 전송됩니다</li>
-          </ul>
+      <section className="section section--hub check-hub" aria-labelledby="check-heading" data-reveal>
+        <div className="page-shell">
+          <div className="section-heading">
+            <h2 id="check-heading">3분 셀프 진단</h2>
+            <p>몇 가지 질문에 답하시면 지금 확인할 것과 준비할 서류가 정리됩니다.</p>
+            <ul className="trust-list">
+              <li>결과는 처분·인용 여부에 대한 판단이 아닌 일반 정보입니다</li>
+              <li>답변은 브라우저에만 저장되며, 상담 신청 때 직접 선택하신 경우에만 함께 전송됩니다</li>
+            </ul>
+          </div>
+          <CheckCards headingLevel="h3" />
         </div>
-        <CheckCards headingLevel="h3" />
       </section>
 
-      <section className="section section--tinted" aria-labelledby="why-heading">
+      <section className="section section--editorial" aria-labelledby="why-heading" data-reveal>
         <div className="page-shell">
           <div className="feature-band">
             <div>
@@ -104,7 +187,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="section page-shell" aria-labelledby="process-heading">
+      <section className="section page-shell" aria-labelledby="process-heading" data-reveal>
         <div className="section-heading">
           <h2 id="process-heading">진행 절차</h2>
         </div>
@@ -116,21 +199,23 @@ export function HomePage() {
         <ProcessFeeCard />
       </section>
 
-      <section className="section page-shell faq-section" aria-labelledby="faq-heading">
-        <div className="section-heading">
-          <h2 id="faq-heading">자주 묻는 질문</h2>
-        </div>
-        <div className="faq-list">
-          {homeFaqs.map((faq) => (
-            <details key={faq.q}>
-              <summary>{faq.q}</summary>
-              <p>{faq.a}</p>
-            </details>
-          ))}
+      <section className="section section--tinted faq-band" aria-labelledby="faq-heading" data-reveal>
+        <div className="page-shell faq-section">
+          <div className="section-heading">
+            <h2 id="faq-heading">자주 묻는 질문</h2>
+          </div>
+          <div className="faq-list">
+            {homeFaqs.map((faq) => (
+              <details key={faq.q}>
+                <summary>{faq.q}</summary>
+                <p>{faq.a}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="section page-shell">
+      <section className="section page-shell" data-reveal>
         <ConsultCta
           message={office.isOpen
             ? '혼자 고민하지 마시고 편하게 연락 주세요. 이야기를 듣는 것부터 시작하겠습니다.'

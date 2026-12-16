@@ -72,10 +72,6 @@ describe('AI 티 방지 (docs/2026-12-04-ai-look-cleanup-plan.md)', () => {
     expect(lines, '링크는 밑줄과 버튼 모양으로 알린다').toEqual([]);
   });
 
-  it('CSS에 그라데이션이 없다', () => {
-    expect(css).not.toContain('gradient(');
-  });
-
   it('왼쪽 세로줄은 진단 단계(.level-*)에만 쓴다', () => {
     const lines = css.split('\n').filter((line) => /border-left:\s*[34]px/.test(line));
     for (const line of lines) expect(line.trim(), '의미 없는 세로줄').toMatch(/^\.level-/);

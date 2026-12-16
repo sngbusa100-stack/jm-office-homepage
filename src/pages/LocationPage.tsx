@@ -8,50 +8,93 @@ import { mapEmbedUrl } from '../lib/officeContact';
 
 export function LocationPage() {
   return (
-    <div className="page-shell section narrow-page">
+    <div className="location-page">
       <OfficeStructuredData />
-      <header className="page-header">
+      <header className="location-hero-head page-shell">
+        <p className="location-hero-head__en" lang="en" aria-hidden="true">LOCATIONS</p>
         <h1>오시는 길</h1>
       </header>
 
-      <section className="card" aria-labelledby="location-address">
-        <h2 id="location-address">주소</h2>
-        <OfficeLocation />
-        {office.mapQuery && (
-          <iframe
-            className="location-map"
-            title="정명 행정사사무소 위치 지도"
-            src={mapEmbedUrl(office.mapQuery)}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-          />
-        )}
-      </section>
+      <div className="location-banner" role="presentation">
+        <img
+          src="/images/location-panorama.jpg"
+          alt=""
+          width={1344}
+          height={756}
+          decoding="async"
+        />
+        <div className="location-banner__caption">
+          <strong>광명KTX역</strong>
+          <span lang="en">Gwangmyeong KTX Station</span>
+        </div>
+      </div>
 
-      {(office.consultHours || office.parking) && (
-        <section className="card" aria-labelledby="location-visit">
-          <h2 id="location-visit">상담 시간·주차</h2>
-          <OfficeVisitFacts />
+      <div className="page-shell">
+        <section className="location-split" aria-labelledby="location-address">
+          <div className="location-split__map">
+            {office.mapQuery && (
+              <iframe
+                className="location-map"
+                title="정명 행정사사무소 위치 지도"
+                src={mapEmbedUrl(office.mapQuery)}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            )}
+          </div>
+          <div className="location-split__info">
+            <h2 id="location-address">광명역자이타워</h2>
+            <OfficeLocation />
+            <div className="location-contact-lines">
+              {office.fax && <p><span className="location-meta-key">F.</span> 팩스 {office.fax}</p>}
+              {office.email && (
+                <p>
+                  <span className="location-meta-key">E.</span> 이메일{' '}
+                  <a href={`mailto:${office.email}`} onClick={() => trackContactClick('email')}>{office.email}</a>
+                </p>
+              )}
+            </div>
+            <div className="button-row location-intake-row"><IntakeLinks /></div>
+            {office.isOpen && (
+              <p className="note consult-channel-note">
+                전화 문의는 별도로 받지 않으며,{' '}
+                {(() => {
+                  const channels = ['온라인 상담', office.kakaoChannelUrl ? '카카오톡' : '', office.email ? '이메일' : ''].filter(Boolean).join('·');
+                  return `${channels}${channels.endsWith('이메일') ? '로' : '으로'}`;
+                })()} 문의해 주세요.
+              </p>
+            )}
+          </div>
         </section>
-      )}
 
-      <section className="card" aria-labelledby="location-contact">
-        <h2 id="location-contact">연락처</h2>
-        <div className="button-row"><IntakeLinks /></div>
-        {office.fax && <p>팩스 {office.fax}</p>}
-        {office.email && (
-          <p>이메일 <a href={`mailto:${office.email}`} onClick={() => trackContactClick('email')}>{office.email}</a></p>
-        )}
-        {office.isOpen && (
-          <p className="note consult-channel-note">
-            전화 문의는 별도로 받지 않으며,{' '}
-            {(() => {
-              const channels = ['온라인 상담', office.kakaoChannelUrl ? '카카오톡' : '', office.email ? '이메일' : ''].filter(Boolean).join('·');
-              return `${channels}${channels.endsWith('이메일') ? '로' : '으로'}`;
-            })()} 문의해 주세요.
-          </p>
-        )}
-      </section>
+        <div className="location-rows">
+          <div className="location-row">
+            <strong className="location-row__label">상세위치</strong>
+            <div className="location-row__body">
+              <p>{[office.addressNote, office.address].filter(Boolean).join(' · ')}</p>
+            </div>
+          </div>
+
+          <div className="location-row">
+            <strong className="location-row__label">KTX · 전철</strong>
+            <div className="location-row__body">
+              <ul className="transit-list">
+                <li><span className="transit-badge transit-badge--ktx">KTX</span> 광명역 5번출구 바로 앞 (서울·지방에서 KTX로 직결)</li>
+                <li><span className="transit-badge transit-badge--line1">1호선</span> 영등포·광명 셔틀전철 광명역 5번출구 앞</li>
+              </ul>
+            </div>
+          </div>
+
+          {(office.consultHours || office.parking) && (
+            <section className="location-row" aria-labelledby="location-visit">
+              <h2 id="location-visit" className="location-row__label">상담 시간·주차</h2>
+              <div className="location-row__body">
+                <OfficeVisitFacts />
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
