@@ -12,6 +12,10 @@ export interface HandoffFlow {
   steps: { work: string; who: string }[];
 }
 
+/** 첫 화면 소개 아래 금색 이어짐 한 줄(2026-12-16 재점검 지시서 2). 앞쪽 쌍만 천천히 바뀌고 꼬리말은 그대로 둔다. */
+export const HERO_FLOWS = ['행정심판 → 행정소송', '면허취소 → 형사 사건', '인허가 → 등기'];
+export const HERO_FLOW_TAIL = '광명역(KTX) 5번 출구 앞, 한 사무실에서 이어집니다';
+
 export const HANDOFF_BENEFIT = '한 번만 설명하시면 됩니다 · 시간과 비용을 줄일 수 있습니다';
 
 export const handoffFlows: HandoffFlow[] = [

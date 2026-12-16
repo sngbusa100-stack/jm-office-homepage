@@ -12,7 +12,7 @@ import { RepresentativeBadge } from '../components/RepresentativeBadge';
 import { PromiseList } from '../components/PromiseList';
 import { ProcessFeeCard } from '../components/ProcessFeeCard';
 import { ServiceAreaGrid } from '../components/ServiceAreaGrid';
-import { HANDOFF_BENEFIT, exampleCases, handoffFlows } from '../data/handoff';
+import { HANDOFF_BENEFIT, HERO_FLOWS, HERO_FLOW_TAIL, exampleCases, handoffFlows } from '../data/handoff';
 
 // 비용을 시작 전에 글로 안내하는 단계는 FAQ "비용은 어떻게 되나요?"·/process 페이지의 견적서 안내와 같은 약속이다.
 const processSteps = [
@@ -23,6 +23,7 @@ const processSteps = [
 ];
 
 export function HomePage() {
+  const [activeFlow, setActiveFlow] = useState(0);
   const [activeStrength, setActiveStrength] = useState(0);
   const [stripHovered, setStripHovered] = useState(false);
   const [stripFocused, setStripFocused] = useState(false);
@@ -36,6 +37,15 @@ export function HomePage() {
     }, 4200);
     return () => window.clearTimeout(timer);
   }, [activeStrength, stripPaused]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => {
+      setActiveFlow((prev) => (prev + 1) % HERO_FLOWS.length);
+    }, 3600);
+    return () => window.clearInterval(timer);
+  }, []);
 
   return (
     <>
@@ -52,8 +62,14 @@ export function HomePage() {
               <span className="hero__line hero__line--2"><span className="slogan-mark">정</span>확하고 <span className="slogan-mark">명</span>쾌하게</span>
             </h1>
             <p className="hero__intro">{profile.intro}</p>
+            <p className="hero__flow">
+              <span className="sr-only">{HERO_FLOWS.join(', ')}: </span>
+              <span className="hero__flow-pair" key={activeFlow} aria-hidden="true">{HERO_FLOWS[activeFlow]}</span>
+              <span className="hero__flow-tail">{HERO_FLOW_TAIL}</span>
+            </p>
             <div className="hero__action">
-              <Link className="button button--accent hero__cta" to="/check">3분 셀프 진단 시작</Link>
+              <Link className="button button--gold hero__cta" to="/check">3분 셀프 진단 시작</Link>
+              <Link className="text-link text-link--go hero__sublink" to="/consult">바로 상담 신청</Link>
             </div>
           </div>
           <ProfileCard profile={profile} />
@@ -184,7 +200,7 @@ export function HomePage() {
               <li>답변은 브라우저에만 저장되며, 상담 신청 때 직접 선택하신 경우에만 함께 전송됩니다</li>
             </ul>
           </div>
-          <CheckCards headingLevel="h3" />
+          <CheckCards headingLevel="h3" asLinks />
         </div>
       </section>
 
@@ -198,7 +214,7 @@ export function HomePage() {
                 막막하다면 이야기가 다릅니다. 그 차이를 정리했습니다.
               </p>
             </div>
-            <Link className="button button--ghost" to="/why">행정사가 필요한 이유 보기</Link>
+            <Link className="text-link text-link--go" to="/why">행정사가 필요한 이유 보기</Link>
           </div>
         </div>
       </section>
@@ -212,7 +228,7 @@ export function HomePage() {
             <li key={step.title}><h3>{step.title}</h3><p>{step.detail}</p></li>
           ))}
         </ol>
-        <ProcessFeeCard />
+        <ProcessFeeCard asLink />
       </section>
 
       <section className="section section--tinted faq-band" aria-labelledby="faq-heading" data-reveal>
@@ -233,6 +249,7 @@ export function HomePage() {
 
       <section className="section page-shell" data-reveal>
         <ConsultCta
+          onlyIntake
           message={office.isOpen
             ? '혼자 고민하지 마시고 편하게 연락 주세요. 이야기를 듣는 것부터 시작하겠습니다.'
             : '개업 전에도 셀프 진단으로 지금 확인할 것부터 정리해 보실 수 있습니다.'}

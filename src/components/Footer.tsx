@@ -75,8 +75,6 @@ export function Footer() {
         <nav aria-label="안내 및 법적 고지">
           <Link to="/privacy">개인정보처리방침</Link>
           <Link to="/disclaimer">면책 고지</Link>
-          {/* 같은 줄 묶음에 둬서 휴대폰에서도 '면책 고지' 오른쪽에 온다(줄을 따로 쓰지 않게). */}
-          <Link className="footer__admin" to="/admin">관리자</Link>
         </nav>
         <p className="footer__note">본 사이트의 안내는 일반 정보이며 법률 자문이 아닙니다.</p>
       </div>

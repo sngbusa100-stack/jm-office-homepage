@@ -10,7 +10,7 @@ const VISA_LANGUAGES = '한국어 · English · 中文 · Tiếng Việt · 日�
  * 링크에는 업무 상세 페이지와 같은 접점(jm_main)으로 유입 정보를 이어 붙인다.
  * 사전 렌더링(Node)에는 세션 저장소가 없으므로 처음에는 원래 주소를 쓰고, 브라우저에서 유입 정보를 붙인다.
  */
-export function VisaCheckCard({ headingLevel }: { headingLevel: 'h2' | 'h3' }) {
+export function VisaCheckCard({ headingLevel, asLink = false }: { headingLevel: 'h2' | 'h3'; asLink?: boolean }) {
   const Heading = headingLevel;
   const baseUrl = findService('immigration')?.externalLink?.url ?? 'https://visa.jungmyungoffice.com';
   const [href, setHref] = useState(baseUrl);
@@ -22,7 +22,9 @@ export function VisaCheckCard({ headingLevel }: { headingLevel: 'h2' | 'h3' }) {
       <p>{VISA_PURPOSES}</p>
       <p className="note" lang="mul">{VISA_LANGUAGES}</p>
       <p className="note">6개 비자 · 5개 언어 · 정명 비자 진단센터(별도 사이트)</p>
-      <a className="button button--primary" href={href}>비자 진단 열기</a>
+      <a className={asLink ? 'text-link text-link--go' : 'button button--primary'} href={href}>
+        비자 진단 열기
+      </a>
     </article>
   );
 }

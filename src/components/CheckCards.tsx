@@ -3,12 +3,16 @@ import { checks } from '../data/checks';
 import { serviceAreas } from '../data/serviceAreas';
 import { VisaCheckCard } from './VisaCheckCard';
 
-export function CheckCards({ headingLevel }: { headingLevel: 'h2' | 'h3' }) {
+/**
+ * 셀프 진단 카드 묶음. 홈은 asLinks로 큰 버튼 대신 글자 링크(→)를 쓴다(2026-12-16 재점검 지시서 2: 홈 본문 큰 버튼 줄이기).
+ * /check 화면은 진단을 고르는 곳이라 버튼을 그대로 둔다.
+ */
+export function CheckCards({ headingLevel, asLinks = false }: { headingLevel: 'h2' | 'h3'; asLinks?: boolean }) {
   const Heading = headingLevel;
   return (
     <div className="grid-3 check-directory">
       {serviceAreas.map((area) => {
-        if (area.id === 'visa') return <VisaCheckCard key={area.id} headingLevel={headingLevel} />;
+        if (area.id === 'visa') return <VisaCheckCard key={area.id} headingLevel={headingLevel} asLink={asLinks} />;
         if (area.id === 'remedy') {
           return (
             <article className="card action-card" key={area.id}>
@@ -28,7 +32,9 @@ export function CheckCards({ headingLevel }: { headingLevel: 'h2' | 'h3' }) {
           <article className="card action-card" key={def.domain}>
             <Heading>{area.name}</Heading>
             <p>{def.summary}</p>
-            <Link className="button button--primary" to={`/check/${def.domain}`} aria-label={`${area.name} 질문 시작`}>질문 시작</Link>
+            <Link className={asLinks ? 'text-link text-link--go' : 'button button--primary'} to={`/check/${def.domain}`} aria-label={`${area.name} 질문 시작`}>
+              질문 시작
+            </Link>
           </article>
         );
       })}

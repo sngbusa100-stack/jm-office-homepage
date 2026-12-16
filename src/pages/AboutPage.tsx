@@ -10,7 +10,7 @@ import { PromiseList } from '../components/PromiseList';
 /**
  * 사무소 소개: 대표 사진·인사말 전문·약속·찾아오시는 길. 홈 인사말은 이 글의 요약판이다.
  * 학력·경력·업무제휴 약력과 머리말 한 줄은 2026-11-06에 뺐다(약력은 주인님 지시, 머리말은 아래 내용과 겹침).
- * 함께하는 분들(이름·소속·맡는 일만, 사진 자리는 비움)은 2026-12-16 2차 보완 지시로 넣었다.
+ * 함께하는 분들(이름·소속·맡는 일 한 줄)은 2026-12-16 2차 보완 지시로 넣었다. 빈 사진 틀은 재점검 지시서 2로 뺐다(사진이 오면 그때 넣는다).
  */
 export function AboutPage() {
   return (
@@ -43,13 +43,11 @@ export function AboutPage() {
         <div className="grid-2 partner-grid">
           {partners.map((partner) => (
             <article className="card partner-card" key={partner.name}>
-              {/* 사진 자리: 주인님 자료가 오면 넣는다(2026-12-16) */}
-              <div className="partner-card__photo" aria-hidden="true" />
-              <div>
-                <h3>{partner.name} {partner.role}</h3>
-                {partner.affiliation && <p className="partner-card__affiliation">{partner.affiliation}</p>}
-                <p>{partner.work}</p>
-              </div>
+              <h3>
+                {partner.name} {partner.role}
+                {partner.affiliation && <span className="partner-card__affiliation"> · {partner.affiliation}</span>}
+              </h3>
+              <p>{partner.work}</p>
             </article>
           ))}
         </div>
