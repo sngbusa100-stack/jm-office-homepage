@@ -32,20 +32,23 @@ describe('2026-12-16 2차 보완 — 같은 사무실에서 이어지는 흐름'
     for (const risky of ['보장', '감경되', '%', '일로 줄', '개월', '인용되', '구제됩니다', '심리']) expect(text, risky).not.toContain(risky);
   });
 
-  it('/about "함께하는 분들"은 이름·소속·맡는 일만 싣는다', () => {
-    renderAt('/about');
-    const section = within(screen.getByRole('region', { name: '함께하는 분들' }));
-    expect(section.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['이동호 변호사', '김명선 사무장']);
-    expect(section.getByText('DHL 법률사무소')).toBeInTheDocument();
+  it('/about "함께하는 분들"은 이름·소속·맡는 일 한 줄만 싣고 빈 사진 틀이 없다(재점검 지시서 2)', () => {
+    const { container } = renderAt('/about');
+    const region = screen.getByRole('region', { name: '함께하는 분들' });
+    const section = within(region);
+    expect(section.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['이동호 변호사 · DHL 법률사무소', '김명선 사무장']);
+    expect(container.querySelector('.partner-card__photo')).toBeNull();
+    for (const card of region.querySelectorAll('.partner-card')) expect(card.querySelectorAll('p')).toHaveLength(1);
     expect(partners.map((p) => Object.keys(p).sort())).toEqual([
       ['affiliation', 'name', 'role', 'work'],
       ['name', 'role', 'work'],
     ]);
   });
 
-  it('/about 마지막 문단은 "처음부터 다시 설명하실 필요가 없"다는 말을 한 번만 쓴다', () => {
+  it('/about 마지막 문단은 주인님 문장 그대로다(재점검 지시서 2)', () => {
     const last = profile.greeting[profile.greeting.length - 1];
-    expect(last.split('처음부터 다시 설명하실 필요가 없').length - 1).toBe(1);
+    expect(last).toBe('소송이나 등기가 필요해지면 그동안의 자료와 경과를 같은 사무실 변호사·사무장에게 그대로 넘겨 드립니다. 처음부터 다시 설명하실 필요가 없어 시간과 비용을 훨씬 줄일 수 있습니다.');
+    expect(profile.greeting.join(' ').split('처음부터 다시 설명하실 필요가 없').length - 1).toBe(1);
   });
 
   it('/about 검색 설명은 새 핵심을 담고 60~110자다', () => {

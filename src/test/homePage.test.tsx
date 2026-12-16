@@ -48,7 +48,8 @@ describe('홈 첫 화면 — 사무소와 대표 행정사 소개', () => {
     const { container } = renderAt('/');
     const hero = container.querySelector('.hero') as HTMLElement;
     expect(hero.querySelector('.eyebrow')).toBeNull();
-    expect(hero.textContent?.match(/광명역\(KTX\) 5번 출구 앞/g)).toHaveLength(1);
+    // 2026-12-16 재점검 지시서 2: 금색 이어짐 꼬리말("광명역(KTX) 5번 출구 앞, 한 사무실에서 이어집니다")은 주인님 문장이라 특징 줄과 함께 둔다
+    expect(hero.textContent?.match(/광명역\(KTX\) 5번 출구 앞/g)).toHaveLength(2);
     // '대표 행정사가 직접 — … 직접 맡습니다'처럼 한 줄에 같은 말을 두 번 쓰지 않는다
     // 제목 끝말은 괄호를 떼고 비교한다('비자 진단(5개 언어)' → '언어')
     for (const s of profile.strengths) {
@@ -59,16 +60,49 @@ describe('홈 첫 화면 — 사무소와 대표 행정사 소개', () => {
     expect(container.textContent).not.toContain('서류보다 사람을 먼저');
   });
 
-  it('첫 화면에는 중복 상담 버튼·지나가는 네모칸 없이 3분 셀프 진단 단일 버튼만 둔다(2026-12-16 주인님 승인)', () => {
+  it('첫 화면에는 3분 셀프 진단 금색 버튼 1개와 "바로 상담 신청" 글자 링크만 둔다(재점검 지시서 2)', () => {
     const { container } = renderAt('/');
     const hero = container.querySelector('.hero') as HTMLElement;
     const buttons = Array.from(hero.querySelectorAll('a.button'));
     expect(buttons.map((link) => link.textContent)).toEqual(['3분 셀프 진단 시작']);
     expect(buttons.map((link) => link.getAttribute('href'))).toEqual(['/check']);
+    expect(buttons[0]).toHaveClass('button--gold');
+    expect(within(hero).getByRole('link', { name: '바로 상담 신청' })).toHaveAttribute('href', '/consult');
+    expect(hero.querySelector('.hero__sublink')).toHaveClass('text-link');
     expect(hero.querySelector('.hero__kinetic')).toBeNull();
     expect(hero.querySelector('.hero__intake')).toBeNull();
     // 상담 경로는 상단 헤더·우측 플로팅 독·모바일 하단 바에서 유지한다
     expect(screen.getByRole('link', { name: '상담 문의' })).toHaveAttribute('href', '/consult');
+  });
+
+  it('첫 화면 소개 아래 금색 이어짐 한 줄: 첫 쌍과 꼬리말을 보여 주고, 화면 낭독기에는 세 쌍을 모두 알린다', () => {
+    const { container } = renderAt('/');
+    const flow = container.querySelector('.hero__flow') as HTMLElement;
+    expect(container.querySelector('.hero__intro')?.nextElementSibling).toBe(flow);
+    expect(flow.querySelector('.hero__flow-pair')).toHaveTextContent('행정심판 → 행정소송');
+    expect(flow.querySelector('.hero__flow-tail')).toHaveTextContent('광명역(KTX) 5번 출구 앞, 한 사무실에서 이어집니다');
+    expect(flow.querySelector('.sr-only')).toHaveTextContent('행정심판 → 행정소송, 면허취소 → 형사 사건, 인허가 → 등기');
+  });
+
+  it('홈 본문 큰 버튼은 첫 화면 1개 + 맨 아래 상담 칸 2개(온라인 상담 신청·카카오톡)뿐이다(재점검 지시서 2)', () => {
+    const { container } = renderAt('/');
+    const main = container.querySelector('main') as HTMLElement;
+    const buttons = Array.from(main.querySelectorAll('a.button'));
+    expect(buttons.map((b) => b.textContent)).toEqual(['3분 셀프 진단 시작', '온라인 상담 신청', '카카오톡으로 문의']);
+    const cta = main.querySelector('.consult-cta') as HTMLElement;
+    expect(within(cta).getByRole('link', { name: '온라인 상담 신청' })).toHaveClass('button--gold');
+    expect(within(cta).getByRole('link', { name: '카카오톡으로 문의' })).toHaveClass('button--ghost');
+    // 아래쪽 안내는 글자 링크(→)로 바뀐다
+    for (const name of ['행정사가 필요한 이유 보기', '의뢰 절차와 보수 보기', '비자 진단 열기']) {
+      expect(screen.getByRole('link', { name })).toHaveClass('text-link');
+    }
+    expect(screen.getAllByRole('link', { name: /질문 시작$/ }).every((a) => a.classList.contains('text-link'))).toBe(true);
+  });
+
+  it('하단에는 관리자 링크를 두지 않는다(/admin 화면은 그대로, 재점검 지시서 2)', () => {
+    renderAt('/');
+    expect(within(screen.getByRole('contentinfo')).queryByRole('link', { name: /관리자/ })).toBeNull();
+    expect(document.querySelector('a[href="/admin"]')).toBeNull();
   });
 
   it('첫 화면의 3분 셀프 진단 시작 버튼은 현재 앱 안에서 진단 경로로 이동한다', async () => {
