@@ -1,6 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import handler from './consult.js';
 
+// BotID 판정은 Vercel 서비스가 하므로 시험에서는 흉내 낸다(기본은 사람).
+const botid = vi.hoisted(() => ({ verdict: { isBot: false }, error: null, calls: [] }));
+vi.mock('botid/server', () => ({
+  checkBotId: async (options) => {
+    botid.calls.push(options);
+    if (botid.error) throw botid.error;
+    return botid.verdict;
+  },
+}));
+
 const validBody = {
   name: '홍길동',
   phone: '010-1234-5678',
@@ -99,6 +109,40 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+  botid.verdict = { isBot: false };
+  botid.error = null;
+  botid.calls.length = 0;
+});
+
+describe('상담 접수 봇 차단(BotID, 2026-12-16)', () => {
+  it('봇으로 판정되면 저장·알림 없이 403을 돌려준다', async () => {
+    botid.verdict = { isBot: true };
+    const backend = createBackend();
+    vi.stubGlobal('fetch', backend.fetch);
+    const res = await invoke();
+    expect(res.statusCode).toBe(403);
+    expect(res.body).toEqual({ ok: false, error: 'bot_detected' });
+    expect(backend.fetch).not.toHaveBeenCalled();
+  });
+
+  it('요청 헤더를 넘겨 판정을 받는다(Vercel 함수는 Next.js 요청 문맥이 없을 수 있음)', async () => {
+    vi.stubGlobal('fetch', createBackend().fetch);
+    await invoke(validBody, { 'x-test': '1' });
+    expect(botid.calls[0].advancedOptions.headers['x-test']).toBe('1');
+  });
+
+  it('접수가 닫혀 있어도 봇 판정을 먼저 한다(미리보기에서 판정을 시험할 수 있게)', async () => {
+    vi.stubEnv('CONSULT_OPEN', 'false');
+    botid.verdict = { isBot: true };
+    expect((await invoke()).statusCode).toBe(403);
+  });
+
+  it('판정 서비스 장애 때는 접수를 막지 않는다(IP 제한·허니팟은 그대로)', async () => {
+    botid.error = new Error('botid offline');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal('fetch', createBackend().fetch);
+    expect((await invoke()).statusCode).toBe(200);
+  });
 });
 
 describe('상담 API 핸들러', () => {

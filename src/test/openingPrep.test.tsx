@@ -99,6 +99,26 @@ describe('C19 상담 전송 실패를 종류별로 안내(CV-12)', () => {
     }
   });
 
+  it('운영 사이트(jungmyungoffice.com)에서는 같은 출처 경로로 보낸다 — 봇 차단 확인값이 이 경로에만 붙는다', async () => {
+    vi.stubEnv('DEV', false);
+    const fetchMock = respond(200, { ok: true });
+    vi.stubGlobal('fetch', fetchMock);
+    const original = window.location;
+    Object.defineProperty(window, 'location', { configurable: true, value: { ...original, origin: 'https://jungmyungoffice.com' } });
+    try {
+      await submitConsult('https://jungmyungoffice.com/api/consult', payload);
+      expect(fetchMock).toHaveBeenCalledWith('/api/consult', expect.anything());
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: original });
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('봇으로 판정된 접수(403)는 일시 장애 안내(다른 연락 방법)로 보인다', async () => {
+    vi.stubGlobal('fetch', respond(403, { ok: false, error: 'bot_detected' }));
+    expect(await submitConsult('https://forms.example/custom', payload)).toEqual({ status: 'error', kind: 'outage' });
+  });
+
   it.each([
     [503, { ok: false, error: 'not_accepting' }, 'closed'],
     [503, { ok: false, error: 'inquiry_storage_unavailable' }, 'storage'],
