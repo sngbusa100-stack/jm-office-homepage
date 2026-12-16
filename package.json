@@ -24,6 +24,7 @@
     "check": "npm run typecheck && npm run test:run && npm run build"
   },
   "dependencies": {
+    "botid": "1.5.15",
     "react": "19.2.7",
     "react-dom": "19.2.7",
     "react-router-dom": "7.18.7"

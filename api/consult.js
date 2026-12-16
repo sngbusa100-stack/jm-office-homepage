@@ -9,6 +9,7 @@ import {
   rateLimitKey,
   redisConfig,
 } from './_store.mjs';
+import { checkBotId } from 'botid/server';
 import { applyCors } from './_cors.mjs';
 import { sendTelegram } from './_telegram.mjs';
 import { notifyInquiry } from './_inquiry-notification.mjs';
@@ -19,6 +20,13 @@ export default async function handler(req, res) {
 
   if (req.method !== 'POST') {
     res.status(405).json({ ok: false, error: 'method_not_allowed' });
+    return;
+  }
+
+  // 봇 차단(Vercel BotID 기본 단계, 무료 — 2026-12-16). 우리 상담 화면을 거치지 않은 요청(스크립트·curl 등)을 막는다.
+  // 접수 닫힘 확인보다 먼저 둬서 미리보기(접수 닫힘)에서도 판정을 시험할 수 있게 한다. 화면 쪽은 src/lib/botProtection.ts.
+  if (await isBotRequest(req)) {
+    res.status(403).json({ ok: false, error: 'bot_detected' });
     return;
   }
 
@@ -117,6 +125,17 @@ export default async function handler(req, res) {
   }
   await tryNotifyInquiry(store, record.id);
   res.status(200).json({ ok: true, id: record.id });
+}
+
+// BotID 판정을 받지 못하면(서비스 장애 등) 접수를 막지 않는다 — IP 제한·허니팟은 그대로 남는다.
+async function isBotRequest(req) {
+  try {
+    const { isBot } = await checkBotId({ advancedOptions: { headers: req.headers } });
+    return isBot;
+  } catch {
+    console.warn('[botid] 봇 판정을 받지 못해 일반 제한만으로 접수를 진행합니다.');
+    return false;
+  }
 }
 
 // 알림 실패는 무시한다. 고객에게 보내는 응답은 대기함에 저장된 상태로 결정한다.

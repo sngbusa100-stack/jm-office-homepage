@@ -76,7 +76,9 @@ async function errorKind(response: Response): Promise<SubmitErrorKind> {
 export async function submitConsult(endpoint: string, payload: ConsultPayload): Promise<SubmitResult> {
   try {
     // Vite 개발 서버는 같은 출처의 /api 요청을 로컬 API 또는 모의 서버로 전달한다.
-    const url = import.meta.env.DEV && endpoint === `${SITE_URL}/api/consult` ? '/api/consult' : endpoint;
+    // 운영 사이트에서도 같은 출처 경로로 보낸다 — 봇 차단(BotID, src/lib/botProtection.ts)이 이 경로에 확인값을 붙인다.
+    const sameSite = import.meta.env.DEV || (typeof window !== 'undefined' && window.location.origin === SITE_URL);
+    const url = sameSite && endpoint === `${SITE_URL}/api/consult` ? '/api/consult' : endpoint;
     const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
