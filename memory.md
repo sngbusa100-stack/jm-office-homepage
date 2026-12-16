@@ -392,3 +392,11 @@ PC 관리자 화면은 켤 때 읽은 코드와 응대 견본을 계속 쓴다. 
   - **로엘 스타일 역동적 모션**: 히어로 2줄 순차 등장(`textRevealUp`) + 슬라이드 연동 키네틱 캡션(`textFadeSlide`) + `II/▶` 일시정지 토글(`.is-paused` 진행 바·Ken Burns 동기 정지) + 수동 전환 시 6초 타이머 리셋 + `Scroll` 원형 바운스 버튼 + 최상단 고정 `.scroll-progress` 바 + 카드 파도타기 리빌(`:where` + `@keyframes cardRevealUp`, 호버 리프트 충돌 0).
   - **3차 독립 리뷰 지적 전건 반영 (Critical 5 · Important 6 · Minor 6)**: 일시정지 시 애니메이션 정지, 2번 주광 유리창 슬라이드·상단 투명 헤더·`.section--editorial` WCAG AA 명도 대비 보강, `:where` 리빌 특이성 충돌 해결, `.consult-cta` 흰 버튼 포커스 링 & shimmer 정리, 태블릿 `.check-links` 1열 전환, `prefers-reduced-motion` 및 `@media print` 완결.
   - **최종 검증**: `npm run check` 통과(873 passed·5 skipped, 가드 143 passed, 사전 렌더링 25경로, 금지 표현 0건, 진입 JS gzip 141.61kB ≤ 140KiB cap), `ego lite` 1440/390px 최종 실측 가로 오버플로 0. 커밋·푸시·배포는 주인님 승인 대기.
+
+## 2026-12-16 홈 첫 화면(히어로) 라이트 럭셔리 개편 및 중복 정리 (커밋·운영 배포)
+
+- 주인님 피드백("슬로건 밑 지나가는 네모칸이 아래 4개 특징과 중복되고 빡빡함, 상단·하단에 상담 문의가 있는데 첫 화면에 버튼 4개 중복, 배경이 너무 어두컴컴함 → 밝고 간결하면서 고급스럽고 화려하게") 및 추천안 일괄 승인.
+- **밝은 라이트 럭셔리 히어로(`app.css`)**: 72% 암청색 스크림과 어두운 배경 2종(`hero-signboard.jpg`, `office-editorial-mood.jpg`)을 히어로에서 걷어내고, 햇살 유리 로비(`hero-architecture-daylight.jpg`) + 화이트 유리 베일(`.hero__veil`) + 샴페인 골드·아이스 사파이어 오로라 글로우(`.hero__aurora`) + 깊은 잉크 네이비·브라스 골드 타이포로 전환. 상단 홈 오버레이 헤더와 모바일 하단 고정 바(`.mobile-quick-bar`)도 밝은 화이트 글래스로 통일. 대표 초상 카드(`.profile-card`)는 순백 갤러리 프레임 + 1px 샴페인 골드 라인으로 개편(`/about`과 공유).
+- **중복 제거 및 단일 시그니처 CTA(`HomePage.tsx`)**: 슬로건 밑 `.hero__kinetic` 네모칸, `II/01/02/03/Scroll` 컨트롤, 중복 `IntakeLinks` 및 보조 텍스트 링크 2개를 제거해 `[슬로건 → 대표 다짐 → '3분 셀프 진단 시작' 단일 버튼]`으로 간결화. 상담 문의는 헤더·우측 플로팅 독·모바일 하단 바로 일원화. `pageMeta.ts` `/` 갱신일을 `2026-12-16`으로 갱신.
+- **하단 4대 특징 밝은 유리 바**: PC는 4열 + 4.2초 간격 빛줄기 진행 바 순환 강조, 모바일(768px 이하)은 1줄 가로 슬라이드(`--active-strength`) + `01~04` 전환 버튼으로 개편.
+- **독립 리뷰 에이전트 지적(Critical 0 · Important 4 · Minor 6) 전건 보완**: `<li>` 내부 `<button class="hero__strength-btn">`으로 키보드 접근성 확보, 호버·포커스 일시정지 상태 분리(`stripHovered || stripFocused`), 일시정지 시 상단 강조 막대 `scaleX(1)` 고정으로 JS 타이머와 CSS 진행 바 완벽 동기화, `@media print` 2열 간격·`::before` 숨김·`.rep-badge__name` 흑백 보정, 모바일 퀵 바 보조 버튼 테두리 대비(`rgb(20 40 75 / 38%)`)·무한 반짝임 중복 제거, 개업 전 상단 여백 분기, 죽은 CSS 정리 및 `homePage.test.tsx` 보강. 미사용 이미지 2종(`hero-signboard.jpg`, `office-editorial-mood.jpg`)은 주인님 결정으로 보관 유지.

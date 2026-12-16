@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { homeFaqs } from '../data/faq';
 import { CheckCards } from '../components/CheckCards';
 import { office } from '../data/office';
 import { profile } from '../data/profile';
-import { IntakeLinks } from '../components/IntakeLinks';
 import { ConsultCta } from '../components/ConsultCta';
 import { OfficeStructuredData } from '../components/OfficeStructuredData';
 import { ProfileCard } from '../components/ProfileCard';
@@ -22,55 +22,28 @@ const processSteps = [
   { title: '제출과 결과 확인', detail: '제출을 대행하고 보완 요구와 결과까지 챙깁니다.' },
 ];
 
-const HERO_SLIDES = [
-  {
-    // 2026-12-16 2차 보완: 첫 배경은 실제 입구 간판 사진(촬영 정보 지움)
-    src: '/images/hero-signboard.jpg',
-    caption: '영업정지·면허취소 통지서부터 인허가까지. 행정심판에서 끝나지 않고, 소송·등기까지 한\u00A0사무실에서 이어갑니다.',
-  },
-  {
-    src: '/images/hero-architecture-daylight.jpg',
-    caption: '광명역(KTX) 5번 출구 앞, 대표 행정사가 처음 상담부터 제출까지 직접 챙깁니다.',
-  },
-  {
-    src: '/images/office-editorial-mood.jpg',
-    caption: '할 일과 비용을 시작 전에 글로 먼저 알려 드리고 투명하게 진행합니다.',
-  },
-];
-
 export function HomePage() {
-  const [slideIndex, setSlideIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [activeStrength, setActiveStrength] = useState(0);
+  const [stripHovered, setStripHovered] = useState(false);
+  const [stripFocused, setStripFocused] = useState(false);
+  const stripPaused = stripHovered || stripFocused;
 
   useEffect(() => {
-    if (typeof window === 'undefined' || paused) return;
+    if (typeof window === 'undefined' || stripPaused) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const timer = window.setTimeout(() => {
-      setSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 6000);
+      setActiveStrength((prev) => (prev + 1) % profile.strengths.length);
+    }, 4200);
     return () => window.clearTimeout(timer);
-  }, [paused, slideIndex]);
-
-  const scrollToGreeting = () => {
-    const el = document.getElementById('greeting');
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    el?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
-  };
+  }, [activeStrength, stripPaused]);
 
   return (
     <>
       <OfficeStructuredData />
-      <section className={`hero${paused ? ' is-paused' : ''}`}>
-        <div className="hero__slides" aria-hidden="true">
-          {HERO_SLIDES.map((slide, idx) => (
-            <div
-              key={slide.src}
-              className={`hero__slide${idx === slideIndex ? ' is-active' : ''}`}
-              style={{ backgroundImage: `url('${slide.src}')` }}
-            />
-          ))}
-        </div>
-        <div className="hero__scrim" aria-hidden="true" />
+      <section className="hero">
+        <div className="hero__backdrop" aria-hidden="true" />
+        <div className="hero__veil" aria-hidden="true" />
+        <div className="hero__aurora" aria-hidden="true" />
         <div className="page-shell hero__grid">
           <div className="hero__content">
             <RepresentativeBadge className="hero__rep" profile={profile} />
@@ -78,65 +51,65 @@ export function HomePage() {
               <span className="hero__line hero__line--1">복잡한 행정절차를</span>{' '}<br />
               <span className="hero__line hero__line--2"><span className="slogan-mark">정</span>확하고 <span className="slogan-mark">명</span>쾌하게</span>
             </h1>
-            <p className="hero__kinetic" key={slideIndex} aria-live="off">
-              {HERO_SLIDES[slideIndex].caption}
-            </p>
-            <div className="hero__intake"><IntakeLinks /></div>
             <p className="hero__intro">{profile.intro}</p>
-            <div className="button-row hero__sublinks">
-              <Link className="text-link" to="/services">업무 분야 살펴보기</Link>
-              <Link className="text-link" to="/check">바로 셀프 진단하기</Link>
-            </div>
-            <div className="hero__controls no-print">
-              <div className="hero__pager" role="group" aria-label="배경 화면 전환">
-                <button
-                  type="button"
-                  className="hero__pause"
-                  aria-label={paused ? '배경 자동 전환 재생' : '배경 자동 전환 일시정지'}
-                  aria-pressed={paused}
-                  onClick={() => setPaused((v) => !v)}
-                >
-                  <span aria-hidden="true">{paused ? '▶' : 'II'}</span>
-                </button>
-                {HERO_SLIDES.map((slide, idx) => (
-                  <button
-                    key={slide.src}
-                    type="button"
-                    className={`hero__pager-num${idx === slideIndex ? ' is-active' : ''}`}
-                    aria-label={`배경 ${idx + 1}`}
-                    aria-pressed={idx === slideIndex}
-                    onClick={() => setSlideIndex(idx)}
-                  >
-                    0{idx + 1}
-                  </button>
-                ))}
-                <span className="hero__pager-count" aria-hidden="true">
-                  {slideIndex + 1} / {HERO_SLIDES.length}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="hero__scroll"
-                aria-label="아래 인사말 영역으로 이동"
-                onClick={scrollToGreeting}
-              >
-                <span className="hero__scroll-label" aria-hidden="true">Scroll</span>
-                <span className="hero__scroll-mouse" aria-hidden="true" />
-              </button>
+            <div className="hero__action">
+              <Link className="button button--accent hero__cta" to="/check">3분 셀프 진단 시작</Link>
             </div>
           </div>
           <ProfileCard profile={profile} />
         </div>
-        <div className="hero__strip">
+        <div
+          className={`hero__strip${stripPaused ? ' is-paused' : ''}`}
+          onMouseEnter={() => setStripHovered(true)}
+          onMouseLeave={() => setStripHovered(false)}
+          onFocusCapture={() => setStripFocused(true)}
+          onBlurCapture={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              setStripFocused(false);
+            }
+          }}
+        >
           <div className="page-shell">
-            <ul className="hero__strengths" aria-label="정명 행정사사무소의 특징">
-              {profile.strengths.map((strength) => (
-                <li key={strength.title}>
-                  <strong>{strength.title}</strong>
-                  <span>{strength.detail}</span>
-                </li>
+            <div className="hero__strengths-viewport">
+              <ul
+                className="hero__strengths"
+                aria-label="정명 행정사사무소의 특징"
+                style={{ '--active-strength': activeStrength } as CSSProperties}
+              >
+                {profile.strengths.map((strength, idx) => (
+                  <li
+                    key={strength.title}
+                    className={idx === activeStrength ? 'is-active' : undefined}
+                  >
+                    <button
+                      type="button"
+                      className="hero__strength-btn"
+                      aria-pressed={idx === activeStrength}
+                      onClick={() => setActiveStrength(idx)}
+                      onFocus={() => setActiveStrength(idx)}
+                    >
+                      <span className="hero__strength-num" aria-hidden="true">0{idx + 1}</span>
+                      <strong>{strength.title}</strong>
+                      <span>{strength.detail}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="hero__strip-dots no-print" role="group" aria-label="사무소 특징 전환">
+              {profile.strengths.map((strength, idx) => (
+                <button
+                  key={strength.title}
+                  type="button"
+                  className={`hero__strip-dot${idx === activeStrength ? ' is-active' : ''}`}
+                  aria-label={`${idx + 1}. ${strength.title}`}
+                  aria-pressed={idx === activeStrength}
+                  onClick={() => setActiveStrength(idx)}
+                >
+                  0{idx + 1}
+                </button>
               ))}
-            </ul>
+            </div>
           </div>
         </div>
       </section>

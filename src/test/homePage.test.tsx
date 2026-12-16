@@ -59,29 +59,65 @@ describe('홈 첫 화면 — 사무소와 대표 행정사 소개', () => {
     expect(container.textContent).not.toContain('서류보다 사람을 먼저');
   });
 
-  it('첫 화면에는 접수 버튼 두 개와 업무·진단 보조 링크가 있다', () => {
+  it('첫 화면에는 중복 상담 버튼·지나가는 네모칸 없이 3분 셀프 진단 단일 버튼만 둔다(2026-12-16 주인님 승인)', () => {
     const { container } = renderAt('/');
     const hero = container.querySelector('.hero') as HTMLElement;
     const buttons = Array.from(hero.querySelectorAll('a.button'));
-    expect(buttons.map(link => link.textContent)).toEqual(['온라인 상담 신청', '카카오톡으로 문의']);
-    expect(buttons.map(link => link.getAttribute('href'))).toEqual(['/consult', 'https://pf.kakao.com/_KxhlvX/chat']);
-    expect(within(hero).getByRole('link', { name: /업무 분야 살펴보기/ })).toHaveAttribute('href', '/services');
-    expect(within(hero).getByRole('link', { name: /바로 셀프 진단하기/ })).toHaveAttribute('href', '/check');
+    expect(buttons.map((link) => link.textContent)).toEqual(['3분 셀프 진단 시작']);
+    expect(buttons.map((link) => link.getAttribute('href'))).toEqual(['/check']);
+    expect(hero.querySelector('.hero__kinetic')).toBeNull();
+    expect(hero.querySelector('.hero__intake')).toBeNull();
+    // 상담 경로는 상단 헤더·우측 플로팅 독·모바일 하단 바에서 유지한다
+    expect(screen.getByRole('link', { name: '상담 문의' })).toHaveAttribute('href', '/consult');
   });
 
-  it('온라인 신청 버튼은 현재 앱 안에서 상담 경로로 이동한다', async () => {
+  it('첫 화면의 3분 셀프 진단 시작 버튼은 현재 앱 안에서 진단 경로로 이동한다', async () => {
     const user = userEvent.setup();
     const { container } = render(
       <MemoryRouter>
         <Routes>
           <Route path="/" element={<AppRouter />} />
-          <Route path="/consult" element={<h1>상담 경로 도착</h1>} />
+          <Route path="/check" element={<h1>진단 경로 도착</h1>} />
         </Routes>
       </MemoryRouter>,
     );
     const hero = within(container.querySelector('.hero') as HTMLElement);
-    await user.click(hero.getByRole('link', { name: '온라인 상담 신청' }));
-    expect(screen.getByRole('heading', { name: '상담 경로 도착' })).toBeInTheDocument();
+    await user.click(hero.getByRole('link', { name: '3분 셀프 진단 시작' }));
+    expect(screen.getByRole('heading', { name: '진단 경로 도착' })).toBeInTheDocument();
+  });
+
+  it('하단 4대 특징 항목 버튼과 전환 버튼으로 활성 특징을 바꾸고, 호버·포커스 일시정지가 독립적으로 유지된다', async () => {
+    const user = userEvent.setup();
+    const { container } = renderAt('/');
+    const strip = container.querySelector('.hero__strip') as HTMLElement;
+    const track = container.querySelector('.hero__strengths') as HTMLElement;
+    const list = screen.getByRole('list', { name: '정명 행정사사무소의 특징' });
+    const itemButtons = within(list).getAllByRole('button');
+    const group = screen.getByRole('group', { name: '사무소 특징 전환' });
+    const dots = within(group).getAllByRole('button');
+
+    expect(itemButtons).toHaveLength(4);
+    expect(dots).toHaveLength(4);
+    expect(itemButtons[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(dots[0]).toHaveAttribute('aria-pressed', 'true');
+
+    // 항목 버튼 클릭으로 전환 및 CSS 변수 동기화
+    await user.click(itemButtons[1]);
+    expect(itemButtons[1]).toHaveAttribute('aria-pressed', 'true');
+    expect(dots[1]).toHaveAttribute('aria-pressed', 'true');
+    expect(track.getAttribute('style')).toContain('--active-strength: 1');
+
+    // 포커스가 남아 있는 상태에서 마우스가 떠나도 일시정지(.is-paused) 유지
+    await user.hover(strip);
+    expect(strip).toHaveClass('is-paused');
+    await user.unhover(strip);
+    expect(strip).toHaveClass('is-paused');
+
+    // 전환 버튼 클릭으로 3번 이동
+    await user.click(dots[2]);
+    expect(dots[2]).toHaveAttribute('aria-pressed', 'true');
+    expect(itemButtons[2]).toHaveAttribute('aria-pressed', 'true');
+    expect(track.getAttribute('style')).toContain('--active-strength: 2');
   });
 
   it('모바일용 대표 한 줄(hero__rep)이 첫 제목 위에 있고, 사진 alt는 비어 있다', () => {

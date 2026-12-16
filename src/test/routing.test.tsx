@@ -21,9 +21,10 @@ describe('라우팅', () => {
     expect(services).toBeLessThan(check);
   });
 
-  it('홈의 주 버튼은 업무 분야로 간다', () => {
+  it('홈의 첫 화면 주 버튼은 셀프 진단으로, 업무 분야 섹션 링크는 /services로 간다', () => {
     renderAt('/');
-    expect(screen.getByRole('link', { name: /업무 분야 살펴보기/ })).toHaveAttribute('href', '/services');
+    expect(screen.getByRole('link', { name: /3분 셀프 진단 시작/ })).toHaveAttribute('href', '/check');
+    expect(screen.getByRole('link', { name: /전체 업무 보기/ })).toHaveAttribute('href', '/services');
   });
 
   it('홈에는 진단 진입과 행정사 필요성 안내가 있다', () => {
