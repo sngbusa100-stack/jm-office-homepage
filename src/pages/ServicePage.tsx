@@ -204,9 +204,11 @@ export function ServicePage() {
           <p className="service-rep__line">{profile.strengths[0].title} {profile.strengths[0].detail}</p>
         </RepresentativeBadge>
         <ul className="service-rep__points">
-          <li>법률 판단이나 소송이 필요한 사안은 같은 사무실의 이동호 변호사에게 바로 상담받으실 수 있습니다.</li>
+          <li>{service.slug === 'suspension' || service.slug === 'dui'
+            ? '행정심판에서 끝나지 않습니다. 소송이 필요하면 같은 사무실 이동호 변호사에게 바로 이어서 상담받으실 수 있습니다.'
+            : '법률 판단이나 소송이 필요한 사안은 같은 사무실의 이동호 변호사에게 바로 상담받으실 수 있습니다.'}</li>
           <li>
-            {office.addressNote ?? '광명KTX역 5번출구 앞'}
+            {office.addressNote ?? '광명역(KTX) 5번 출구 앞'}
             {office.parking ? `(주차 ${office.parking})` : ''}에 있으며, 무료 첫 안내 뒤 비용이 드는 일은 견적서로 먼저 알려 드립니다.
           </li>
         </ul>

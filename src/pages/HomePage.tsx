@@ -24,11 +24,11 @@ const processSteps = [
 const HERO_SLIDES = [
   {
     src: '/images/hero-skyline-twilight.jpg',
-    caption: '기한이 걸린 통지서부터 까다로운 인허가·비자까지, 근거로 방향을 잡습니다.',
+    caption: '영업정지·면허취소 통지서부터 인허가까지. 행정심판에서 끝나지 않고, 소송·등기까지 한 사무실에서 이어갑니다.',
   },
   {
     src: '/images/hero-architecture-daylight.jpg',
-    caption: '광명KTX역 5번 출구 앞, 대표 행정사가 처음 상담부터 제출까지 직접 챙깁니다.',
+    caption: '광명역(KTX) 5번 출구 앞, 대표 행정사가 처음 상담부터 제출까지 직접 챙깁니다.',
   },
   {
     src: '/images/office-editorial-mood.jpg',

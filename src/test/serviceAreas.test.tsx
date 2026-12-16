@@ -4,7 +4,8 @@ import { AppRouter } from '../app/AppRouter';
 import { serviceAreas, unassignedServices } from '../data/serviceAreas';
 import { services } from '../data/services';
 
-const CARD_AREAS = ['인허가 · 등록 · 변경', '출입국 · 비자', '토지개발 · 보상', '행정심판 · 권리구제', '공공조달 · 기업인증'];
+// 카드 순서는 2026-12-16 주인님 지시서(행정심판·권리구제를 맨 앞으로)
+const CARD_AREAS = ['행정심판 · 권리구제', '인허가 · 등록 · 변경', '토지개발 · 보상', '출입국 · 비자', '공공조달 · 기업인증'];
 
 describe('업무 분야 5개(명함 기준) — 기존 상세 페이지는 그대로 묶기만 한다', () => {
   it('분야 이름과 순서가 명함과 같다', () => {

@@ -12,10 +12,10 @@ export interface PageMeta {
 }
 
 // 업무분야는 명함 5개(src/data/serviceAreas.ts). 셸 index.html의 description·og·JSON-LD도 DEFAULT_DESCRIPTION과 같아야 한다(seo.test).
-export const DEFAULT_DESCRIPTION = '광명KTX역 5번출구 앞 정명 행정사사무소. 인허가·등록·변경, 출입국·비자, 토지개발·보상, 행정심판·권리구제, 공공조달·기업인증 업무 안내와 셀프 진단.';
-const HOME_DESCRIPTION = '광명KTX역 5번출구 앞 정명 행정사사무소(대표 행정사 정재훈). 인허가·등록·변경, 출입국·비자, 토지개발·보상, 행정심판·권리구제, 공공조달·기업인증 업무 안내와 셀프 진단.';
+export const DEFAULT_DESCRIPTION = '광명역(KTX) 5번 출구 앞 정명 행정사사무소. 인허가·등록·변경, 출입국·비자, 토지개발·보상, 행정심판·권리구제, 공공조달·기업인증 업무 안내와 셀프 진단.';
+const HOME_DESCRIPTION = '광명역(KTX) 5번 출구 앞 정명 행정사사무소(대표 행정사 정재훈). 인허가·등록·변경, 출입국·비자, 토지개발·보상, 행정심판·권리구제, 공공조달·기업인증 업무 안내와 셀프 진단.';
 // 홈 제목에 지역명을 넣는다 — 네이버 '정명' 검색에 다른 지역 정명 행정사가 함께 나와 구분이 필요하다(2026-11-02 조회).
-export const HOME_TITLE = `정명 행정사사무소 | 광명KTX역 앞 행정사 — ${SLOGAN}`;
+export const HOME_TITLE = `정명 행정사사무소 | 광명역(KTX) 앞 행정사 — ${SLOGAN}`;
 
 const STATIC_META: Record<string, Pick<PageMeta, 'title' | 'description'>> = {
   '/': {
@@ -24,7 +24,7 @@ const STATIC_META: Record<string, Pick<PageMeta, 'title' | 'description'>> = {
   },
   '/about': {
     title: '사무소 소개 | 정명 행정사사무소',
-    description: '광명KTX역 5번출구 앞 정명 행정사사무소 대표 행정사 정재훈의 인사말과 약속. 변호사 사무실과 같은 공간에서 행정 절차를 맡습니다.',
+    description: '광명역(KTX) 5번 출구 앞 정명 행정사사무소 대표 행정사 정재훈의 인사말과 약속. 변호사 사무실과 같은 공간에서 행정 절차를 맡습니다.',
   },
   '/why': {
     title: '행정사가 필요한 이유 | 정명 행정사사무소',
@@ -55,8 +55,8 @@ const STATIC_META: Record<string, Pick<PageMeta, 'title' | 'description'>> = {
     description: '홈페이지 정보와 셀프 진단의 이용 범위, 법령 확인 및 긴급 사안에 관한 안내입니다.',
   },
   '/location': {
-    title: '오시는 길: 광명KTX역 5번출구 앞 광명역자이타워 | 정명 행정사사무소',
-    description: '광명KTX역 5번출구 앞 광명역자이타워에 있는 정명 행정사사무소의 주소, 지도, 상담 시간, 주차, 연락처를 안내합니다.',
+    title: '오시는 길: 광명역(KTX) 5번 출구 앞 광명역자이타워 | 정명 행정사사무소',
+    description: '광명역(KTX) 5번 출구 앞 광명역자이타워에 있는 정명 행정사사무소의 주소, 지도, 상담 시간, 주차, 연락처를 안내합니다.',
   },
 };
 

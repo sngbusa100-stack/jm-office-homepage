@@ -38,7 +38,7 @@ export function Footer() {
         )}
         {(office.phone || office.fax || office.email) && (
           <p>
-            {office.phone && <>전화 <a href={`tel:${office.phone}`} onClick={() => trackContactClick('phone')}>{office.phone}</a></>}
+            {office.phone && <>전화 {office.phone} (문의는 온라인·카카오톡·이메일로 받습니다)</>}
             {office.fax && <>{office.phone && ' | '}팩스 {office.fax}</>}
             {office.email && <>{(office.phone || office.fax) && ' | '}이메일 <a href={`mailto:${office.email}`} onClick={() => trackContactClick('email')}>{office.email}</a></>}
           </p>

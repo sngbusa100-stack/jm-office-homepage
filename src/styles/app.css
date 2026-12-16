@@ -1663,6 +1663,10 @@ th { background: var(--surface-muted); font-weight: 700; color: var(--primary-da
 }
 .location-row__body p { color: var(--text); }
 .location-row__body .visit-facts { margin-top: 0; }
+.location-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 220px)); gap: 16px; }
+.location-photos figure { margin: 0; }
+.location-photos img { display: block; width: 100%; height: auto; border-radius: 4px; }
+.location-photos figcaption { margin-top: 6px; font-size: var(--fs-sm, 0.875rem); color: var(--text-muted, var(--text)); }
 .transit-list { display: grid; gap: 10px; }
 .transit-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .transit-badge {

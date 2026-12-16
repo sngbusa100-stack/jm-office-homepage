@@ -3,11 +3,15 @@ import { checks } from '../data/checks';
 import { serviceAreas } from '../data/serviceAreas';
 import { VisaCheckCard } from './VisaCheckCard';
 
+// 셀프 진단 카드는 예전 순서(인허가 먼저)를 지킨다. 2026-12-16 지시서는 '이런 일을 도와드립니다' 카드 순서만 바꿨다.
+const CHECK_ORDER = ['permit', 'visa', 'land', 'remedy', 'procurement'] as const;
+const checkAreas = CHECK_ORDER.map((id) => serviceAreas.find((area) => area.id === id)!);
+
 export function CheckCards({ headingLevel }: { headingLevel: 'h2' | 'h3' }) {
   const Heading = headingLevel;
   return (
     <div className="grid-3 check-directory">
-      {serviceAreas.map((area) => {
+      {checkAreas.map((area) => {
         if (area.id === 'visa') return <VisaCheckCard key={area.id} headingLevel={headingLevel} />;
         if (area.id === 'remedy') {
           return (

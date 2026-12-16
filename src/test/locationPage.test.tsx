@@ -38,7 +38,7 @@ describe('오시는 길', () => {
     const main = within(screen.getByRole('main'));
     expect(main.getByRole('heading', { level: 1, name: '오시는 길' })).toBeInTheDocument();
     expect(main.getByText('경기도 광명시 새빛공원로 67 광명역자이타워 B동 13층 1305호')).toBeInTheDocument();
-    expect(main.getByText('광명KTX역 5번출구 앞')).toBeInTheDocument();
+    expect(main.getByText('광명역(KTX) 5번 출구 앞')).toBeInTheDocument();
     const maps = mapLinks(office)!;
     for (const [name, href] of [['네이버 지도', maps.naver], ['카카오맵', maps.kakao], ['구글 지도', maps.google]]) {
       const link = main.getByRole('link', { name });
@@ -65,8 +65,8 @@ describe('오시는 길', () => {
 
   it('검색 노출용 고유 제목과 설명을 갖는다', () => {
     const meta = getPageMeta('/location');
-    expect(meta.title).toBe('오시는 길: 광명KTX역 5번출구 앞 광명역자이타워 | 정명 행정사사무소');
-    expect(meta.description).toContain('광명KTX역 5번출구 앞');
+    expect(meta.title).toBe('오시는 길: 광명역(KTX) 5번 출구 앞 광명역자이타워 | 정명 행정사사무소');
+    expect(meta.description).toContain('광명역(KTX) 5번 출구 앞');
     expect(meta.canonical).toBe('https://jungmyungoffice.com/location');
     expect(meta.robots).toBe('index, follow');
   });

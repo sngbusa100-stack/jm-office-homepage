@@ -156,7 +156,9 @@ describe('개업 전 연락처 공개', () => {
     const footer = within(screen.getByRole('contentinfo'));
     expect(footer.getByText(/대표 행정사 정재훈/)).toBeInTheDocument();
     expect(footer.getByText(/경기도 광명시 새빛공원로 67 광명역자이타워 B동 13층 1305호/)).toBeInTheDocument();
-    expect(footer.getByRole('link', { name: '02-899-1849' })).toHaveAttribute('href', 'tel:02-899-1849');
+    // 2026-12-16: 바닥글 전화번호는 누르면 걸리는 링크가 아니라 안내를 붙인 글자다
+    expect(footer.queryByRole('link', { name: '02-899-1849' })).toBeNull();
+    expect(footer.getByText(/02-899-1849 \(문의는 온라인·카카오톡·이메일로 받습니다\)/)).toBeInTheDocument();
     expect(footer.getByText(/02-897-6254/)).toBeInTheDocument();
     expect(footer.getByRole('link', { name: 'jungmyungoffice@naver.com' })).toHaveAttribute('href', 'mailto:jungmyungoffice@naver.com');
     expect(footer.getByRole('link', { name: /네이버 블로그/ })).toHaveAttribute('href', 'https://blog.naver.com/jungmyung0909');
@@ -191,7 +193,7 @@ describe('개업 전 연락처 공개', () => {
     expect(main.queryByText('개업 후 공개됩니다.')).toBeNull();
 
     const location = within(main.getByRole('region', { name: '오시는 길' }));
-    expect(location.getByText(/광명KTX역 5번출구 앞/)).toBeInTheDocument();
+    expect(location.getByText(/광명역\(KTX\) 5번 출구 앞/)).toBeInTheDocument();
     for (const [name, href] of [['네이버 지도', mapLinks(office)!.naver], ['카카오맵', mapLinks(office)!.kakao], ['구글 지도', mapLinks(office)!.google]]) {
       const link = location.getByRole('link', { name });
       expect(link).toHaveAttribute('href', href);

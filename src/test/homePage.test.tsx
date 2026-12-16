@@ -37,18 +37,18 @@ describe('홈 첫 화면 — 사무소와 대표 행정사 소개', () => {
     expect(intro?.textContent).toBe('서류 한 장에도 의뢰인의 생업과 생활이 걸려 있다는 것을 명심하고, 맡겨 주신 일에 끝까지 최선을 다하겠습니다.');
   });
 
-  it('첫 화면에 차별점 네 줄(대표 직접·변호사와 같은 공간·진단 도구·KTX역 앞)이 있다(진단·KTX 순서는 2026-11-06 주인님 지시)', () => {
+  it('첫 화면에 차별점 네 줄(대표 직접·진단 도구·소송·등기까지 한 사무실·KTX역 앞)이 있다(셋째 줄은 2026-12-16 지시서)', () => {
     renderAt('/');
     const list = screen.getByRole('list', { name: '정명 행정사사무소의 특징' });
     const items = within(list).getAllByRole('listitem').map((li) => li.querySelector('strong')?.textContent);
-    expect(items).toEqual(['대표 행정사가 직접', '셀프 진단(4종) / 비자 진단(5개 언어)', '변호사 사무실과 같은 공간', '광명KTX역 5번출구 앞']);
+    expect(items).toEqual(['대표 행정사가 직접', '셀프 진단(4종) / 비자 진단(5개 언어)', '소송·등기까지 한 사무실', '광명역(KTX) 5번 출구 앞']);
   });
 
   it('첫 화면에 같은 말을 두 번 쓰지 않는다 — 맨 위 위치 글씨를 빼고 KTX역 안내는 차별점 한 줄만(2026-11-06 주인님 지시)', () => {
     const { container } = renderAt('/');
     const hero = container.querySelector('.hero') as HTMLElement;
     expect(hero.querySelector('.eyebrow')).toBeNull();
-    expect(hero.textContent?.match(/광명KTX역 5번출구 앞/g)).toHaveLength(1);
+    expect(hero.textContent?.match(/광명역\(KTX\) 5번 출구 앞/g)).toHaveLength(1);
     // '대표 행정사가 직접 — … 직접 맡습니다'처럼 한 줄에 같은 말을 두 번 쓰지 않는다
     // 제목 끝말은 괄호를 떼고 비교한다('비자 진단(5개 언어)' → '언어')
     for (const s of profile.strengths) {
@@ -147,9 +147,9 @@ describe('홈 첫 화면 — 사무소와 대표 행정사 소개', () => {
     expect(within(section).getAllByText('안녕하세요, 대표 행정사 정재훈입니다.')).toHaveLength(1);
     // 2026-12-14 주인님 승인: 법령·기한 직접 검토와 명확한 구분 + 최선의 다짐으로 보완
     expect(section.textContent).toContain('대표 행정사가 관련 법령과 기한부터 직접 검토해, 직접 하셔도 되는 일과 맡기시는 게 나은 일을 명확히 구분해 드립니다. 의뢰인께 가장 좋은 결과가 나오는 것을 목표로 항상 최선을 다하겠습니다');
-    expect(section.textContent).toContain('같은 사무실의 이동호 변호사에게 바로 상담받으실 수 있습니다');
+    // 2026-12-16 지시서: 변호사·등기 연결 문장으로 바꾸고 'DHL 법률사무소'를 함께 쓴다
+    expect(section.textContent).toContain('같은 사무실 이동호 변호사(DHL 법률사무소)에게 바로 이어서 상담받으실 수 있습니다');
     expect(section.textContent).not.toContain('변호사 사무실과 같은 공간에 행정사사무소를 열었습니다');
-    expect(section.textContent).not.toContain('DHL 법률사무소');
     expect(within(section).getByRole('link', { name: /인사말 전문 보기/ })).toHaveAttribute('href', '/about');
     const promises = within(section).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(promises).toEqual(['정확하게', '명쾌하게']);
@@ -173,18 +173,19 @@ describe('홈 첫 화면 — 사무소와 대표 행정사 소개', () => {
       expect(texts, risky).not.toContain(risky);
     }
     // 상담하는 사람이 변호사라는 것이 문장에 드러나야 한다
-    expect(texts).toContain('변호사에게 바로 상담받으실 수 있');
+    expect(texts).toContain('변호사(DHL 법률사무소)에게 바로 이어서 상담받으실 수 있');
     // 소개 대가 문장은 싣지 않는다(2026-11-06 주인님: "이게 있어서 오히려 이상한 거 같다" — 법에 게시 의무는 없다).
     // 상담·사건 의뢰는 변호사와 직접 한다는 설명은 /about 전문에 남긴다.
     expect(texts).not.toContain('소개 대가');
     expect(profile.greeting.join('\n')).toContain('변호사 상담과 사건 의뢰는 변호사와 직접 하십니다');
   });
 
-  it('업무 분야는 명함 5개 순서이고, 머리말 아래에는 기한 안내 줄을 두지 않는다', () => {
+  it('업무 분야는 지시서 순서(행정심판 먼저)이고, 머리말 아래에는 기한 안내 줄을 두지 않는다', () => {
     const { container } = renderAt('/');
     const section = screen.getByRole('region', { name: '이런 일을 도와드립니다' });
     const areas = within(section).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
-    expect(areas).toEqual(['인허가 · 등록 · 변경', '출입국 · 비자', '토지개발 · 보상', '행정심판 · 권리구제', '공공조달 · 기업인증']);
+    // 2026-12-16 지시서: 행정심판·권리구제를 맨 앞으로(셀프 진단 카드 순서는 그대로)
+    expect(areas).toEqual(['행정심판 · 권리구제', '인허가 · 등록 · 변경', '토지개발 · 보상', '출입국 · 비자', '공공조달 · 기업인증']);
     // 2026-11-06 주인님: 다섯 분야 중 행정심판에만 해당하고, 기한은 '맡기기 전에'·셀프 진단·상세 페이지 '법정 기한'에서 안내한다.
     expect(section.textContent).not.toContain('통지서를 받으셨다면');
     expect(container.textContent).not.toContain('초기 대응이 중요합니다');

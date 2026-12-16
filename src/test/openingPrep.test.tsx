@@ -37,14 +37,14 @@ describe('D13 전화·이메일 연결 버튼 누름 횟수', () => {
     expect(raw).not.toContain(office.email ?? '없음');
   });
 
-  it('바닥글 전화·이메일 링크를 누르면 한 번씩 센다', async () => {
+  it('바닥글 이메일 링크를 누르면 한 번 센다(전화번호는 2026-12-16부터 링크가 아님)', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 202 });
     vi.stubGlobal('fetch', fetchMock);
     render(<MemoryRouter><Footer /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('link', { name: office.phone! }));
+    expect(screen.queryByRole('link', { name: office.phone! })).toBeNull();
     fireEvent.click(screen.getByRole('link', { name: office.email! }));
     await Promise.resolve();
-    expect(funnelBodies(fetchMock).map((b) => b.event)).toEqual(['contact_phone_click', 'contact_email_click']);
+    expect(funnelBodies(fetchMock).map((b) => b.event)).toEqual(['contact_email_click']);
   });
 
 });

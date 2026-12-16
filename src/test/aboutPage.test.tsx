@@ -56,7 +56,7 @@ describe('사무소 소개(/about)', () => {
   it('검색 노출용 고유 제목과 설명을 갖는다', () => {
     const meta = getPageMeta('/about');
     expect(meta.title).toBe('사무소 소개 | 정명 행정사사무소');
-    expect(meta.description).toContain('광명KTX역 5번출구 앞');
+    expect(meta.description).toContain('광명역(KTX) 5번 출구 앞');
     expect(meta.canonical).toBe('https://jungmyungoffice.com/about');
     expect(meta.robots).toBe('index, follow');
   });

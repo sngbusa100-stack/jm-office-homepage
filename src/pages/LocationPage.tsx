@@ -24,7 +24,7 @@ export function LocationPage() {
           decoding="async"
         />
         <div className="location-banner__caption">
-          <strong>광명KTX역</strong>
+          <strong>광명역(KTX)</strong>
           <span lang="en">Gwangmyeong KTX Station</span>
         </div>
       </div>
@@ -76,11 +76,25 @@ export function LocationPage() {
           </div>
 
           <div className="location-row">
+            <strong className="location-row__label">사무실 입구</strong>
+            <div className="location-row__body location-photos">
+              <figure>
+                <img src="/images/location-signboard.jpg" alt="B1305호 입구의 변호사 이동호(DHL 법률사무소)·행정사 정재훈(정명 행정사사무소) 간판" width={750} height={1000} loading="lazy" decoding="async" />
+                <figcaption>B1305호 입구 간판</figcaption>
+              </figure>
+              <figure>
+                <img src="/images/location-office-door.jpg" alt="안쪽의 '행정사실' 문" width={750} height={1000} loading="lazy" decoding="async" />
+                <figcaption>안쪽 행정사실</figcaption>
+              </figure>
+            </div>
+          </div>
+
+          <div className="location-row">
             <strong className="location-row__label">KTX · 전철</strong>
             <div className="location-row__body">
               <ul className="transit-list">
-                <li><span className="transit-badge transit-badge--ktx">KTX</span> 광명역 5번출구 바로 앞 (서울·지방에서 KTX로 직결)</li>
-                <li><span className="transit-badge transit-badge--line1">1호선</span> 영등포·광명 셔틀전철 광명역 5번출구 앞</li>
+                <li><span className="transit-badge transit-badge--ktx">KTX</span> 광명역 5번 출구 바로 앞 (서울·지방에서 KTX로 직결)</li>
+                <li><span className="transit-badge transit-badge--line1">1호선</span> 영등포·광명 셔틀전철 광명역 5번 출구 앞</li>
               </ul>
             </div>
           </div>
