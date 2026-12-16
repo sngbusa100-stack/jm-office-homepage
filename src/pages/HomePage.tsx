@@ -24,7 +24,7 @@ const processSteps = [
 const HERO_SLIDES = [
   {
     src: '/images/hero-skyline-twilight.jpg',
-    caption: '영업정지·면허취소 통지서부터 인허가까지. 행정심판에서 끝나지 않고, 소송·등기까지 한 사무실에서 이어갑니다.',
+    caption: '영업정지·면허취소 통지서부터 인허가까지. 행정심판에서 끝나지 않고, 소송·등기까지 한\u00A0사무실에서 이어갑니다.',
   },
   {
     src: '/images/hero-architecture-daylight.jpg',
