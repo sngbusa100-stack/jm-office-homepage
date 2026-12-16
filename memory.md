@@ -27,6 +27,10 @@
 - `api/_check-levels.mjs`, `api/_reply-labels.mjs`는 만들어지는 파일이다. 직접 고치지 않고 `npx vite-node scripts/gen-check-levels.ts`, `gen-reply-labels.ts`로 다시 만든다.
 - 접수 항목을 바꾸면 계약 파일(`npm run contract:inquiry`)과 로컬 행정심판 시스템 사본(`npm run sync:inquiry-contract`)까지 함께 바꾼다.
 - `applyCors`는 `Cache-Control`이 이미 있으면 덮어쓰지 않는다(`api/visa-handoff.js`가 `no-store, private`를 먼저 정한다).
+- 2026-12-16 보안 보강:
+  - HSTS는 `vercel.json`에서 `includeSubDomains`까지 지정한다. 가비아 DNS의 하위 주소가 visa(Vercel HTTPS)뿐이고 MX도 없음을 확인했다. `preload`는 되돌리기 어려워 넣지 않았다. HTTP로만 쓰는 하위 주소(메일·외부 서비스 등)를 새로 만들 때는 이 헤더부터 다시 본다.
+  - 운영 CORS 허용 목록에서 `localhost:5173`을 뺐다. 로컬은 vite 프록시로 같은 출처다.
+  - cron 비밀값은 `isAuthorized`의 상수 시간 비교로 확인한다.
 - 배포 확인: 푸시 뒤 40~60초 기다렸다가 브라우저로 한 번 본다. curl을 짧게 반복하면 Vercel 보안 확인(403)에 걸린다. 미리보기 주소는 Vercel 로그인 보호라 curl이 302를 받는다.
 - 새 rewrite·헤더처럼 Vercel에서만 확인되는 변경은 미리보기 배포(`npx --yes vercel@65.14.0 deploy --yes`)로 먼저 본다.
 - 대표 증명사진 원본은 `D:\행정사\증명사진.jpg`(354×472px)뿐이다. 해상도 문제는 새로 찍어야 풀린다. 작은 썸네일(모바일 홈·업무 상세)에만 쓴다.

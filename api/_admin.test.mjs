@@ -308,7 +308,8 @@ describe('관리자 API 핸들러', () => {
     expect(res.headers['Access-Control-Allow-Origin']).toBe('https://jungmyungoffice.com');
     const local = mockRes();
     await handler({ method: 'GET', headers: { origin: 'http://localhost:5173' } }, local);
-    expect(local.headers['Access-Control-Allow-Origin']).toBe('http://localhost:5173');
+    // 운영 허용 목록에 개발용 출처를 두지 않는다(로컬은 vite 프록시로 같은 출처).
+    expect(local.headers['Access-Control-Allow-Origin']).toBe('https://jungmyungoffice.com');
   });
 
   it('토큰이 없거나 틀리면 401', async () => {

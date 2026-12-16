@@ -5,6 +5,7 @@
 // 인증: Vercel Cron이 CRON_SECRET 환경변수를 Authorization: Bearer로 자동 첨부한다.
 
 import { setTimeout as delay } from 'node:timers/promises';
+import { isAuthorized } from './admin.js';
 import {
   formatDailySummary,
   formatStorageFailureSummary,
@@ -28,8 +29,8 @@ export default async function handler(req, res) {
     res.status(405).json({ ok: false, error: 'method_not_allowed' });
     return;
   }
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
+  // 관리자·연동기 키와 같은 상수 시간 비교(비밀값이 비어 있으면 거절).
+  if (!isAuthorized(req.headers.authorization, process.env.CRON_SECRET)) {
     res.status(401).json({ ok: false, error: 'unauthorized' });
     return;
   }
