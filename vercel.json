@@ -7,6 +7,14 @@
     "api/admin.js": { "maxDuration": 30 },
     "api/cron-purge.js": { "maxDuration": 60 }
   },
+  "redirects": [
+    {
+      "source": "/:path((?!api/).*)",
+      "has": [{ "type": "host", "value": "jm-office-homepage\\.vercel\\.app" }],
+      "destination": "https://jungmyungoffice.com/:path",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     { "source": "/about", "destination": "/about/index.html" },
     { "source": "/why", "destination": "/why/index.html" },
