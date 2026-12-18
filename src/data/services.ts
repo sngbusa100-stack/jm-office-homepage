@@ -55,7 +55,7 @@ export const services: Service[] = [
       { label: '반려 이력', value: '보완 요구와 반려 사유 원문' },
     ],
     officialSources: [
-      { label: '정부24 — 민원 서비스·구비서류 조회', url: 'https://www.gov.kr/portal/main', checkedAt: '2026-07-25' },
+      { label: '정부24 — 민원 서비스·구비서류 조회', url: 'https://plus.gov.kr/', checkedAt: '2026-12-18' },
       { label: '국가법령정보센터 — 현행 법령 조회', url: 'https://www.law.go.kr', checkedAt: '2026-07-25' },
     ],
     selfService: ['하려는 사업과 시설 위치를 한 문장으로 정리', '임대차계약서·건축물대장·도면 등 입지 자료 확보', '관할 기관에서 받은 보완·반려 문서 보관'],
