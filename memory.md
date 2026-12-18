@@ -434,3 +434,9 @@ PC 관리자 화면은 켤 때 읽은 코드와 응대 견본을 계속 쓴다. 
 
 - vite 8.1.2 → 8.4.4, vitest 4.1.9 → 4.1.12(같은 큰 판). 딸린 postcss·nanoid·source-map-js·undici는 `npm audit fix`로 고침. `npm audit` 전체 0건.
 - 방문자에게 가는 코드에는 없는 도구라 운영 영향 없음. 보안 점검(2026-12-16) 1~5번과 이 항목까지 모두 처리.
+
+## 2026-12-17 vercel.app 주소 → 대표 주소 이동 (브랜치 fix/vercel-app-redirect-2026-12-17)
+
+- `jm-office-homepage.vercel.app`의 상담 화면은 대표 주소로 접수를 보내는데, 봇 확인값이 다른 주소로는 따라가지 않아 403 `bot_detected`로 막혔다.
+- vercel.json `redirects`로 그 주소의 화면만 `jungmyungoffice.com`으로 308 이동. `/api`는 다른 사이트가 부를 수 있어 옮기지 않는다. 미리보기 주소는 이름이 달라 걸리지 않는다.
+- gh-pages(옛 GitHub Pages 이동 페이지)의 이동 대상도 대표 주소로 바꿨다. GitHub Pages는 아직 켜져 있다.

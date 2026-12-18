@@ -6,6 +6,7 @@ interface Rewrite { source: string; destination: string }
 
 const vercel = JSON.parse(readFileSync(join(__dirname, '../../vercel.json'), 'utf8')) as {
   rewrites: Rewrite[];
+  redirects?: { source: string; has?: { type: string; value: string }[]; destination: string; permanent?: boolean }[];
   headers: { source: string; headers: { key: string; value: string }[] }[];
   framework?: string;
   buildCommand?: string;
@@ -68,6 +69,22 @@ describe('Vercel 연결 규칙', () => {
 
   it('빌드 직후 배포 산출물 검사를 실행해 잘못된 결과물은 배포되지 않게 한다', () => {
     expect(pkg.scripts.postbuild).toBe('node scripts/verify-dist.mjs');
+  });
+
+  // 2026-12-17: vercel.app 주소의 상담 화면은 대표 주소로 접수를 보내 봇 확인값이 따라가지 않았다(403).
+  // 화면은 대표 주소로 옮기고, API는 다른 사이트가 부를 수 있으니 그대로 둔다.
+  it('vercel.app 주소의 화면은 대표 주소로 영구 이동하고 API는 옮기지 않는다', () => {
+    expect(vercel.redirects).toEqual([
+      {
+        source: '/:path((?!api/).*)',
+        has: [{ type: 'host', value: 'jm-office-homepage\\.vercel\\.app' }],
+        destination: 'https://jungmyungoffice.com/:path',
+        permanent: true,
+      },
+    ]);
+    const pages = /^\/((?!api\/).*)$/;
+    for (const path of ['/', '/consult', '/services/license', '/admin']) expect(pages.test(path), path).toBe(true);
+    for (const path of ['/api/consult', '/api/visa-handoff']) expect(pages.test(path), path).toBe(false);
   });
 
   it('GitHub Pages용 옛 _redirects 파일을 배포물에 넣지 않는다', () => {
