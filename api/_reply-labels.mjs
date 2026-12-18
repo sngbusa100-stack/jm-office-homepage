@@ -934,7 +934,7 @@ export default {
         "sources": [
           {
             "label": "정부24 — 민원 서비스·구비서류 조회",
-            "url": "https://www.gov.kr/portal/main"
+            "url": "https://plus.gov.kr/"
           },
           {
             "label": "국가법령정보센터 — 현행 법령 조회",
